@@ -1,0 +1,1 @@
+Dec 26 13:38 owner correction: Does not have to look like Age of Empires. Design and information (aggregating human history, battles, geolocation of borders) must be world class. Prioritize data quality, battle/event geolocation accuracy, border geolocation, clean world-class design over game styling.
