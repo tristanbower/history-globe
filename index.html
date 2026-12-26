@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>History of the Globe: every empire, every year</title>
+<meta name="description" content="An interactive 3D globe of world history from 3500 BCE to today. Watch hundreds of empires and peoples rise, collide and vanish.">
+<meta name="theme-color" content="#0a0805">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23120c06' stroke='%23c79a4e' stroke-width='2'/%3E%3Cpath d='M2 16h28M16 2c-6 4-6 24 0 28M16 2c6 4 6 24 0 28' fill='none' stroke='%23e7c376'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Cinzel:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body class="intro">
+<div id="stage" aria-label="3D globe. Drag to rotate, scroll to zoom, click a territory for details."></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header id="top">
+  <button class="brand" id="home" title="About & controls"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3c-6 4-6 22 0 26M16 3c6 4 6 22 0 26M6 9h20M6 23h20"/></svg><span>History<i>of the</i>Globe</span></button>
+  <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="q" type="search" placeholder="Empire, people, event or year…" autocomplete="off" spellcheck="false" aria-label="Search empires, peoples, events or years"><kbd>/</kbd><div id="results" role="listbox" hidden></div></div>
+  <nav>
+    <div class="seg" role="group" aria-label="Map layer"><button id="mEmp" class="on" aria-pressed="true">Empires</button><button id="mPeo" aria-pressed="false">Peoples</button></div>
+    <button class="btn" id="bTours">Stories</button><button class="btn" id="bCodex">Codex</button>
+    <button class="ico" id="bLayers" aria-label="Layers" title="Layers"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button>
+    <button class="ico" id="bSound" aria-label="Toggle sound" title="Sound (M)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  </nav>
+  <div id="layers" class="pop" hidden></div>
+</header>
+
+<section id="narr" aria-live="off"><div id="era"></div><div id="cap"></div></section>
+
+<aside id="left">
+  <div class="plate" id="powers"><h2>Great powers <small id="pw-sub">by land held</small></h2><ol id="pw"></ol></div>
+  <div class="plate" id="chron"><h2>Chronicle</h2><ol id="ch"></ol></div>
+</aside>
+
+<aside id="panel" class="parch" hidden aria-label="Details"></aside>
+<div id="evcard" class="parch" hidden></div>
+<div id="tourhud" hidden></div>
+<div id="tip" hidden></div>
+
+<div id="mini"><canvas id="mm" width="288" height="144" title="Click to fly there"></canvas><canvas id="mm2" width="288" height="144"></canvas></div>
+
+<footer id="bottom">
+  <div class="yearbox"><div id="year">3500</div><div id="yera">BCE</div></div>
+  <div class="ctl">
+    <button class="ico" id="bPrev" aria-label="Previous major event" title="Previous major event (Shift+←)"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+    <button id="bPlay" aria-label="Play" title="Play / pause (Space)"><svg viewBox="0 0 24 24"><path class="p" d="M7 4v16l13-8z"/><path class="q" d="M7 4h4v16H7zM14 4h4v16h-4z"/></svg></button>
+    <button class="ico" id="bNext" aria-label="Next major event" title="Next major event (Shift+→)"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+    <button class="btn sm" id="bSpeed" title="Playback speed">1×</button>
+  </div>
+  <div id="tl" role="slider" tabindex="0" aria-label="Year" aria-valuemin="-3500" aria-valuemax="2026"><canvas id="tlc"></canvas><div id="ph"></div><div id="tltip" hidden></div></div>
+  <p class="honest">Borders are stylized approximations built from 871 hand-placed regions, not surveyed frontiers. Dates and populations follow general historical knowledge; many are debated.</p>
+</footer>
+
+<div id="modal" hidden><div class="mwrap" role="dialog" aria-modal="true"></div></div>
+
+<div id="intro">
+  <div class="in">
+    <p class="kick">3500 BCE to this morning</p>
+    <h1><span>History</span><em>of the</em><span>Globe</span></h1>
+    <p class="lede" id="ilede">Every empire. Every people. Fifty-five centuries of everyone wanting that hill.</p>
+    <div class="go"><button id="go" class="big" disabled><span>Unrolling the map…</span></button><button id="goq" class="ghost" hidden>Pick a story</button></div>
+    <p class="fine">Drag to spin · Scroll to zoom · Click any territory · Best with sound</p>
+  </div>
+</div>
+<noscript>This map needs JavaScript and WebGL.</noscript>
+<script type="module" src="js/main.js"></script>
+</body></html>

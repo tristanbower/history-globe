@@ -1,0 +1,8 @@
+// Loads every data module; a missing/broken file degrades gracefully instead of blanking the globe.
+const E = ["near-east", "classical", "west-europe", "east-europe", "islamic-world", "east-asia", "south-asia", "steppe", "africa", "americas", "colonial", "modern-west", "modern-east"], V = ["ancient", "medieval", "modern"];
+const get = p => import(p).catch(e => (console.warn("data module skipped:", p, e.message), { default: [] }));
+export async function loadData() {
+  const [emp, ev, peo, tours, eras, routes] = await Promise.all([Promise.all(E.map(f => get(`./empires/${f}.js`).then(m => m.default.map(o => (o.file = f, o))))), Promise.all(V.map(f => get(`./events/${f}.js`))), get("./peoples.js"), get("./extras/tours.js"), get("./extras/eras.js"), get("./extras/routes.js")]);
+  return { empires: emp.flat(), events: ev.flatMap(m => m.default), peoples: peo.default, tours: tours.default, eras: eras.default, narration: eras.narration || [], routes: routes.default };
+}
+export const FILE_REGION = { "near-east": "Near East", classical: "Mediterranean & Persia", "west-europe": "Western Europe", "east-europe": "Eastern Europe", "islamic-world": "Islamic world", "east-asia": "East Asia", "south-asia": "South & SE Asia", steppe: "Steppe", africa: "Africa", americas: "Americas & Oceania", colonial: "Colonial powers", "modern-west": "Modern: West", "modern-east": "Modern: East & Africa" };
