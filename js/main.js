@@ -6,7 +6,7 @@ const $ = s => document.querySelector(s), qs = new URLSearchParams(location.sear
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const app = window.app = { t: 0, year: MIN_Y, playing: false, speed: 1, mode: "emp", sel: null, own: null, layers: { labels: true, events: true, wonders: true, routes: true, capitals: true, provinces: false, director: true, rotate: true } };
 
-const SMALL = /^(a|an|the|and|or|of|in|on|at|to|for|from|by|with|as|its|is|into|over|under|vs|de|la|al|von)$/i, titleize = s => s.split(" ").map((w, i) => i && SMALL.test(w) ? w.toLowerCase() : w[0] ? w[0].toUpperCase() + w.slice(1) : w).join(" ");
+const SMALL = /^(a|an|the|and|or|of|in|on|at|to|for|from|by|with|as|its|is|into|over|under|vs|de|da|la|al|von)$/i, titleize = s => s.split(" ").map((w, i) => i && w[0] === w[0]?.toLowerCase() && SMALL.test(w) ? w : w[0] ? w[0].toUpperCase() + w.slice(1) : w).join(" ");
 async function boot() {
   let globe; try { globe = app.globe = new Globe($("#stage")); } catch (e) { $("#ilede").textContent = "This globe needs WebGL 2, which this browser or device has switched off. Try a recent Chrome, Safari or Firefox."; $("#go").remove(); throw e; }
   const [data] = await Promise.all([loadData(), globe.load(p => { $("#go span").textContent = `Unrolling the map… ${Math.round(p * 100)}%`; }), document.fonts?.load('700 40px Cinzel').catch(() => {})]);
