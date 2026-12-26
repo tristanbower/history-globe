@@ -44,7 +44,7 @@ export default [
 { id: "grand_canal", name: "Grand Canal", kind: "trade", from: 1293, to: 1855, color: "#7ce8c4", empire: null, sea: false,
   blurb: "The canal carried southern grain from Hangzhou to the capital at Beijing. The Sui joined up earlier waterways around 605-610; this more direct northern line was completed under the Yuan.",
   path: [[120.2,30.3],[120.7,31.3],[119.6,32.1],[119.4,32.5],[119.0,33.6],[117.7,34.4],[116.6,35.4],[115.8,36.8],[116.4,37.6],[117.1,39.1],[116.4,39.9]] },
-{ id: "hanseatic_trade", name: "Hanseatic trade", kind: "trade", from: 1250, to: 1600, color: "#8fd0ff", empire: "hanseatic_league", sea: true,
+{ id: "hanseatic_trade", name: "Hanseatic trade", kind: "trade", from: 1250, to: 1600, color: "#8fd0ff", empire: null, sea: true,
   blurb: "A league of merchant towns led by Lubeck moved furs, wax, grain, fish and cloth between Novgorod, Bruges and London. Goods often crossed overland between Lubeck and Hamburg.",
   path: [[31.3,58.5],[30.0,59.95],[27.5,60.0],[24.7,59.7],[22.0,59.3],[20.0,58.3],[18.0,57.7],[16.7,56.0],[14.6,54.9],[12.2,54.4],[10.9,54.0],[10.7,53.9],[10.0,53.5],[8.6,54.0],[6.5,53.9],[4.2,52.9],[3.1,51.5],[1.8,51.6],[0.1,51.5]] },
 { id: "varangian_route", name: "Route from the Varangians to the Greeks", kind: "trade", from: 850, to: 1200, color: "#9fe3ff", empire: "kievan_rus", sea: false,

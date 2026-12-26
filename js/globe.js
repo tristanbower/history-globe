@@ -42,11 +42,11 @@ void main(){
   sea+=vec3(.36,.25,.10)*grid*.06; float shore=clamp(cv/ws*3.,0.,1.)*(1.-land); sea+=vec3(.05,.13,.15)*shore*.55;
   // ── faction paint
   float sel=uSel>.5?(abs(o0-uSel)<.5?1.:0.):.6, dim=uSel>.5?mix(.38,1.,sel):1., hov=(uHover>.5&&abs(o0-uHover)<.5)?1.:0.;
-  float fa=a*uFill*dim*mix(.64,.93,smoothstep(.0,.55,inr)); fa=clamp(fa+hov*.14,0.,.95);
-  vec3 paint=mix(vec3(dot(fac,vec3(.3,.55,.15))),fac,1.12)*(.58+.72*sqrt(lum))+lum*.05; vec3 col=mix(ground,paint,fa); col=mix(col,ground*.62+vec3(.01),(1.-smoothstep(0.,.2,a))*.45);
+  float fa=a*uFill*dim*mix(.76,.94,smoothstep(.0,.55,inr)); fa=clamp(fa+hov*.14,0.,.95);
+  vec3 paint=mix(vec3(dot(fac,vec3(.3,.55,.15))),fac,1.12)*(.60+.42*sqrt(lum)); vec3 col=mix(ground,paint,fa); col=mix(col,ground*.62+vec3(.01),(1.-smoothstep(0.,.2,a))*.45);
   float L=dot(N,uSun), dif=smoothstep(-.28,.95,L); vec3 lit=mix(vec3(.05,.07,.13),vec3(1.62,1.46,1.22),dif);
-  vec3 H=normalize(uSun+V); float sp=pow(max(dot(n,H),0.),90.)*.35+pow(max(dot(n,H),0.),14.)*.05;
-  vec3 res=mix(sea*lit*1.5+vec3(1.,.82,.55)*sp*dif,col*lit,land);
+  vec3 H=normalize(uSun+V); float sp=pow(max(dot(n,H),0.),260.)*.16, sw=pow(max(dot(n,H),0.),22.)*.030;
+  vec3 res=mix(sea*lit*1.5+vec3(1.,.82,.55)*sp*dif+vec3(.35,.75,1.)*sw*dif,col*lit,land);
   // ── borders + conquest flash (HDR, picked up by bloom)
   float pulse=.75+.25*sin(uTime*2.6); vec3 bc=mix(fac*1.7+.05,vec3(1.,.80,.42)*1.5*pulse,uSel>.5?sel*.8:0.);
   float ea=edge*land*max(a,.0)*dim; res=mix(res,bc*(.35+.9*dif),ea*.9); res=mix(res,res*.72,pe*land*(1.-edge)*uProvLines);

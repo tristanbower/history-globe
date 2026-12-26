@@ -6,16 +6,16 @@ const $ = s => document.querySelector(s), qs = new URLSearchParams(location.sear
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const app = window.app = { t: 0, year: MIN_Y, playing: false, speed: 1, mode: "emp", sel: null, own: null, layers: { labels: true, events: true, wonders: true, routes: true, capitals: true, provinces: false, director: true, rotate: true } };
 
-const SMALL = /^(a|an|the|and|or|of|in|on|at|to|for|from|by|with|as|its|is|into|over|under|vs)$/i, titleize = s => s.split(" ").map((w, i) => i && SMALL.test(w) ? w.toLowerCase() : w[0] ? w[0].toUpperCase() + w.slice(1) : w).join(" ");
+const SMALL = /^(a|an|the|and|or|of|in|on|at|to|for|from|by|with|as|its|is|into|over|under|vs|de|la|al|von)$/i, titleize = s => s.split(" ").map((w, i) => i && SMALL.test(w) ? w.toLowerCase() : w[0] ? w[0].toUpperCase() + w.slice(1) : w).join(" ");
 async function boot() {
   let globe; try { globe = app.globe = new Globe($("#stage")); } catch (e) { $("#ilede").textContent = "This globe needs WebGL 2, which this browser or device has switched off. Try a recent Chrome, Safari or Firefox."; $("#go").remove(); throw e; }
   const [data] = await Promise.all([loadData(), globe.load(p => { $("#go span").textContent = `Unrolling the map… ${Math.round(p * 100)}%`; }), document.fonts?.load('700 40px Cinzel').catch(() => {})]);
-  const mk = list => { const own = buildOwnership(list), A = areaSeries(list, own, meta); list.forEach((o, i) => { o.idx = i + 1; o.series = A.s[i]; o.peak = A.peak[i]; o.rgb = hexRGB(o.color); o.soft = !o.family && /peoples?$|cultur|^nations?$|tribal nations|chiefdoms|cities$|lands$/i.test(`${o.kind || ""}`) && !/palace/.test(o.kind); if (o.soft) o.rgb[3] = 135; }); return { list, own, N: A.N, colors: [null, ...list.map(o => o.rgb)], buf: new Uint16Array(PROVINCES.length + 1) }; };
+  const mk = list => { const own = buildOwnership(list), A = areaSeries(list, own, meta); list.forEach((o, i) => { o.idx = i + 1; o.series = A.s[i]; o.peak = A.peak[i]; o.rgb = hexRGB(o.color); o.soft = !o.family && (/peoples?$|cultur|^nations?$|tribal nations|chiefdoms|cities$|lands$/i.test(o.kind || "") || /peoples?$|nations$| lands$/i.test(o.name) ) && !/palace/.test(o.kind); if (o.soft) o.rgb[3] = 135; }); return { list, own, N: A.N, colors: [null, ...list.map(o => o.rgb)], buf: new Uint16Array(PROVINCES.length + 1) }; };
   app.data = data; data.events.forEach(e => { e.title = titleize(e.title); e.t = yearToT(e.y); e.pos = ll(e.lon, e.lat); }); data.events.sort((a, b) => a.y - b.y || b.imp - a.imp);
   app.emp = mk(data.empires); app.peo = mk(data.peoples); data.peoples.forEach(p => (p.isPeople = true)); app.byId = new Map([...data.peoples, ...data.empires].map(o => [o.id, o]));
   app.labels = new Labels(); app.markers = new Markers(); globe.scene.add(app.labels.group, app.markers.group);
   const opt = async (p, f) => { try { f(await import(p)); } catch (e) { console.warn("optional module skipped:", p, e); } };
-  await Promise.all([opt("./wonders.js", m => { app.wonders = new m.WonderLayer(); app.WONDERS = m.WONDERS; globe.scene.add(app.wonders.group); }), opt("./routes.js", m => { app.routes = new m.RouteLayer(); globe.scene.add(app.routes.group); }), opt("./audio.js", m => { app.audio = new m.Soundtrack(); })]);
+  await Promise.all([opt("./wonders.js", m => { app.wonders = new m.WonderLayer({ lean: .6 }); app.WONDERS = m.WONDERS; globe.scene.add(app.wonders.group); }), opt("./routes.js", m => { app.routes = new m.RouteLayer(); globe.scene.add(app.routes.group); }), opt("./audio.js", m => { app.audio = new m.Soundtrack(); })]);
   app.ui = new UI(app); bindGlobe(); readHash();
   setYear(app.year, false, true); requestAnimationFrame(frame);
   const b = $("#go"); b.disabled = false; b.firstElementChild.textContent = "Begin history"; $("#goq").hidden = false;
