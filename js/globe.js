@@ -35,15 +35,15 @@ void main(){
   vec3 day=texture2D(tDay,vUv).rgb; float lum=dot(day,vec3(.3,.55,.15)); vec2 px=vec2(1./2048.,1./1024.);
   float hx=texture2D(tRelief,vUv+vec2(px.x,0.)).r-texture2D(tRelief,vUv-vec2(px.x,0.)).r, hy=texture2D(tRelief,vUv+vec2(0.,px.y)).r-texture2D(tRelief,vUv-vec2(0.,px.y)).r;
   vec3 E=normalize(vec3(n.z,0.,-n.x)), No=cross(n,E); vec3 N=normalize(n-(E*hx/cl+No*hy)*land*2.6);
-  vec3 ground=mix(vec3(lum),day,.72)*vec3(1.18,1.02,.80)*1.25+vec3(.012,.009,.004);
+  day/=1.+max(lum-.3,0.)*2.2; lum/=1.+max(lum-.3,0.)*1.2; vec3 ground=mix(vec3(lum),day,.72)*vec3(1.18,1.02,.80)*1.25+vec3(.012,.009,.004);
   float depth=smoothstep(.0,.12,lum); vec3 sea=mix(vec3(.004,.012,.026),vec3(.012,.05,.082),depth);
   // engraved-chart graticule and coastal wash on the sea
   vec2 gr=abs(fract(vec2(vUv.x*24.,vUv.y*12.)-.5)-.5)/max(fwidth(vec2(vUv.x*24.,vUv.y*12.)),1e-5); float grid=(1.-smoothstep(0.,1.3,min(gr.x+step(cl,.25)*9.,gr.y)));
   sea+=vec3(.36,.25,.10)*grid*.06; float shore=clamp(cv/ws*3.,0.,1.)*(1.-land); sea+=vec3(.05,.13,.15)*shore*.55;
   // ── faction paint
   float sel=uSel>.5?(abs(o0-uSel)<.5?1.:0.):.6, dim=uSel>.5?mix(.38,1.,sel):1., hov=(uHover>.5&&abs(o0-uHover)<.5)?1.:0.;
-  float fa=a*uFill*dim*mix(.50,.90,smoothstep(.0,.55,inr)); fa=clamp(fa+hov*.14,0.,.95);
-  vec3 paint=fac*(.42+lum*2.1)+fac*.10; vec3 col=mix(ground,paint,fa); col=mix(col,ground*.62+vec3(.01),(1.-smoothstep(0.,.2,a))*.45);
+  float fa=a*uFill*dim*mix(.64,.93,smoothstep(.0,.55,inr)); fa=clamp(fa+hov*.14,0.,.95);
+  vec3 paint=mix(vec3(dot(fac,vec3(.3,.55,.15))),fac,1.12)*(.58+.72*sqrt(lum))+lum*.05; vec3 col=mix(ground,paint,fa); col=mix(col,ground*.62+vec3(.01),(1.-smoothstep(0.,.2,a))*.45);
   float L=dot(N,uSun), dif=smoothstep(-.28,.95,L); vec3 lit=mix(vec3(.05,.07,.13),vec3(1.62,1.46,1.22),dif);
   vec3 H=normalize(uSun+V); float sp=pow(max(dot(n,H),0.),90.)*.35+pow(max(dot(n,H),0.),14.)*.05;
   vec3 res=mix(sea*lit*1.5+vec3(1.,.82,.55)*sp*dif,col*lit,land);
@@ -106,7 +106,7 @@ export class Globe {
   #view() { this.camera.setViewOffset(this.w, this.h, this.shift, this.shiftY, this.w, this.h); this.camera.updateProjectionMatrix(); }
   /** ownership array (1-based), colors: idx -> [r,g,b]; animate = wash in colours with a conquest flash */
   setOwners(own, colors, animate = true) {
-    let ch = 0; for (let p = 1; p < own.length; p++) { const o = own[p]; if (o === this.owner[p] && !this.force) continue; ch++; this.owner[p] = o; const c = o ? colors[o] : null, i = p * 4; if (c) { this.tgt[i] = c[0]; this.tgt[i + 1] = c[1]; this.tgt[i + 2] = c[2]; if (this.cur[i + 3] < 8) { this.cur[i] = c[0]; this.cur[i + 1] = c[1]; this.cur[i + 2] = c[2]; } } this.tgt[i + 3] = c ? 255 : 0; if (animate && c) this.flash[p] = 1; this.meta[i] = o & 255; this.meta[i + 1] = o >> 8; if (!animate) for (let k = 0; k < 4; k++) this.cur[i + k] = this.tgt[i + k]; }
+    let ch = 0; for (let p = 1; p < own.length; p++) { const o = own[p]; if (o === this.owner[p] && !this.force) continue; ch++; this.owner[p] = o; const c = o ? colors[o] : null, i = p * 4; if (c) { this.tgt[i] = c[0]; this.tgt[i + 1] = c[1]; this.tgt[i + 2] = c[2]; if (this.cur[i + 3] < 8) { this.cur[i] = c[0]; this.cur[i + 1] = c[1]; this.cur[i + 2] = c[2]; } } this.tgt[i + 3] = c ? c[3] ?? 255 : 0; if (animate && c) this.flash[p] = 1; this.meta[i] = o & 255; this.meta[i + 1] = o >> 8; if (!animate) for (let k = 0; k < 4; k++) this.cur[i + k] = this.tgt[i + k]; }
     this.force = false; if (ch) { this.anim = 1.6; this.tMeta.needsUpdate = true; if (!animate) this.flash.fill(0); } return ch;
   }
   #animate(dt) { if (this.anim <= 0) return; this.anim -= dt; const k = this.anim <= 0 ? 1 : 1 - Math.exp(-dt * 7); for (let i = 0; i < this.cur.length; i++) { this.cur[i] += (this.tgt[i] - this.cur[i]) * k; this.col[i] = this.cur[i] + .5; } for (let p = 1; p < TW; p++) { if (this.flash[p] > 0) this.flash[p] = Math.max(0, this.flash[p] - dt * .9); this.meta[p * 4 + 3] = this.flash[p] * 255; } this.tCol.needsUpdate = this.tMeta.needsUpdate = true; }

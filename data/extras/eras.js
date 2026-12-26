@@ -2,8 +2,7 @@
 export default [
   { from: -3500, to: -3000, name: "Dawn of Cities", sub: "Mud, barley and the first strangers next door", color: "#c98a4b" },
   { from: -3000, to: -2350, name: "Pyramids & Scribes", sub: "The Nile, Sumer and the Indus learn to count", color: "#d9a441" },
-  { from: -2350, to: -2000, name: "First Empires", sub: "Akkad and Ur discover the rest of the map", color: "#c9743a" },
-  { from: -2000, to: -1600, name: "Age of Bronze", sub: "Tin from far away, laws from Babylon", color: "#b8733c" },
+  { from: -2350, to: -1600, name: "First Empires", sub: "Akkad, Ur, Babylon, and tin from very far away", color: "#c9743a" },
   { from: -1600, to: -1200, name: "The Great Kings' Club", sub: "Egypt, Hatti, Mycenae, and Shang far to the east", color: "#cf9a3f" },
   { from: -1200, to: -1000, name: "Bronze Age Collapse", sub: "The letters stop arriving", color: "#8f3b2e" },
   { from: -1000, to: -750, name: "Iron & Alphabets", sub: "Assyria marches, Phoenicia sails, Zhou frays", color: "#7f8794" },
