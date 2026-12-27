@@ -2,6 +2,10 @@
 
 An interactive 3D globe of human history from 3500 BCE to 2026. Press play and watch states rise, spread and fall; click any of them for rulers, population, capital, languages, religion, key people and a timeline.
 
+**Live:** https://history-of-the-globe.vercel.app
+
+**Want to fix or add something?** See [CONTRIBUTING.md](CONTRIBUTING.md). It all works from the browser.
+
 ## Run
 
 ```sh
