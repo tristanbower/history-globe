@@ -11,7 +11,7 @@ You can do all of this in the browser. Nothing to install.
 
 Two things then happen on the pull request page:
 
-- **Check data** runs. A green tick means the data is well formed. A red cross usually means a missing comma or quote; press **Details** to see the line it complains about.
+- **Check data** runs. A green tick means the data is well formed. A red cross usually means a missing comma or quote; press **Details** to see which file and word it tripped on.
 - **Vercel** posts a link to a preview of the whole site with your change in it. Tristan may have to approve this first.
 
 Nothing goes live until Tristan merges the pull request. You cannot break the site by trying something.
