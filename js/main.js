@@ -15,12 +15,12 @@ async function boot() {
   app.emp = mk(data.empires); app.peo = mk(data.peoples); data.peoples.forEach(p => (p.isPeople = true)); app.byId = new Map([...data.peoples, ...data.empires].map(o => [o.id, o]));
   app.labels = new Labels(); app.markers = new Markers(); globe.scene.add(app.labels.group, app.markers.group);
   const opt = async (p, f) => { try { f(await import(p)); } catch (e) { console.warn("optional module skipped:", p, e); } };
-  await Promise.all([opt("./wonders.js", m => { app.wonders = new m.WonderLayer({ lean: .6 }); app.WONDERS = m.WONDERS; globe.scene.add(app.wonders.group); }), opt("./routes.js", m => { app.routes = new m.RouteLayer(); globe.scene.add(app.routes.group); }), opt("./audio.js", m => { app.audio = new m.Soundtrack(); })]);
+  await Promise.all([opt("./wonders.js", m => { app.wonders = new m.WonderLayer({ lean: .6 }); app.WONDERS = m.WONDERS; globe.scene.add(app.wonders.group); }), opt("./routes.js", m => { app.routes = new m.RouteLayer(); globe.scene.add(app.routes.group); })]);
   app.ui = new UI(app); bindGlobe(); readHash();
   setYear(app.year, false, true); requestAnimationFrame(frame);
   const b = $("#go"); b.disabled = false; b.firstElementChild.textContent = "Begin history"; $("#goq").hidden = false;
   $("#ilede").textContent = `${data.empires.length} empires and states. ${data.peoples.length} peoples. ${data.events.length} events. Fifty-five centuries of everyone wanting that hill.`;
-  b.onclick = () => { start(); app.sound(true); setTimeout(() => app.play(true), 1500); }; $("#goq").onclick = () => { start(); app.ui.openTours(); };
+  b.onclick = () => { start(); }; $("#goq").onclick = () => { start(); app.ui.openTours(); };
   if (qs.has("nointro")) start(true);
   app.ready = true;
 }
