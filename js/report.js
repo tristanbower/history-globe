@@ -46,3 +46,21 @@ function sent(ui, app, name) {
   w.querySelector("[role=status]").textContent = `Thank you${name ? `, ${name}` : ""}. It is saved and waiting for review.`;
   w.querySelector("[data-r=b]").onclick = () => ui.close(); w.querySelector("[data-r=a]").onclick = () => openReport(ui, app, {}, ""); w.querySelector("[data-r=b]").focus();
 }
+
+
+export function openWant(ui, app) {
+  const w = ui.open(`<h2>Tell us what you want</h2><p>Missing empire, feature, story, timeline effect, anything. No account needed.</p>
+  <form class="report" novalidate>
+    <label for="w-want">What do you want?</label><textarea id="w-want" name="want" rows="4" maxlength="1800" required></textarea>
+    <label for="w-why">Why would it help? <small>optional</small></label><textarea id="w-why" name="why" rows="3" maxlength="1800"></textarea>
+    <label for="w-name">Your name <small>optional</small></label><input id="w-name" name="name" maxlength="80" autocomplete="given-name">
+    <p class="note">Your name is only seen by the people who run the globe. The request goes on the public to-do list.</p>
+    <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="acts"><button class="pb" type="submit">Send request</button></div><div class="status" role="status"></div>
+  </form>`);
+  const f=w.querySelector("form"), E=f.elements, st=f.querySelector(".status"), btn=f.querySelector("[type=submit]");
+  E.want.focus({preventScroll:true});
+  f.onsubmit=async e=>{ e.preventDefault(); const want=E.want.value.trim(); if(want.length<3){st.textContent="Please say what you want."; E.want.focus(); return;} btn.disabled=true; btn.textContent="Sending…";
+    try{ const r=await fetch("/api/report",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({wrong:`FEATURE REQUEST: ${want}`,subject:"Tell us what you want",fix:E.why.value.trim(),name:E.name.value.trim(),view:new URL(app.link()).hash,website:E.website.value}),signal:AbortSignal.timeout(20000)}); if(r.ok){ const w2=ui.open(`<h2>Request sent</h2><p role="status">Thank you. It is saved and waiting for review.</p><div class="acts sent"><button class="pb">Back to the globe</button></div>`); w2.querySelector("button").onclick=()=>ui.close(); return; } st.textContent=(await r.json().catch(()=>({}))).error||"That did not send. Try again."; }catch{ st.textContent="That did not send. Check your connection and try again."; }
+    btn.disabled=false; btn.textContent="Send request"; };
+}
