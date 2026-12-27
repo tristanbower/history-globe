@@ -51,4 +51,4 @@ Use "c." and ranges when historians disagree, and say so when something is legen
 
 ## Not comfortable editing files?
 
-Open an **Issue** describing what is wrong or missing. That helps just as much.
+Press **Report** on the [live site](https://history-of-the-globe.vercel.app) and say what is wrong or missing. You do not need an account, and it helps just as much.

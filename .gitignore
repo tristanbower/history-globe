@@ -3,3 +3,4 @@
 *.raw
 .vercel
 .env*
+node_modules

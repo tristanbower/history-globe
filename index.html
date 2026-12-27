@@ -24,6 +24,7 @@
     <button class="ico" id="bLayers" aria-label="Layers" title="Layers"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button>
     <button class="ico" id="bSound" aria-label="Toggle sound" title="Sound (M)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
   </nav>
+  <button class="btn" id="bReport" aria-label="Report a mistake" title="Report a mistake"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></svg><span>Report</span></button>
   <div id="layers" class="pop" hidden></div>
 </header>
 
@@ -51,7 +52,7 @@
     <button class="btn sm" id="bSpeed" title="Playback speed">1×</button>
   </div>
   <div id="tl" role="slider" tabindex="0" aria-label="Year" aria-valuemin="-3500" aria-valuemax="2026"><canvas id="tlc"></canvas><div id="ph"></div><div id="tltip" hidden></div></div>
-  <p class="honest">Borders are stylized approximations built from 871 hand-placed regions, not surveyed frontiers. Dates and populations follow general historical knowledge; many are debated.</p>
+  <p class="honest">Borders are stylized approximations built from 871 hand-placed regions, not surveyed frontiers. Dates and populations follow general historical knowledge; many are debated. <button id="bSpot">Spotted a mistake? Tell us.</button></p>
 </footer>
 
 <div id="modal" hidden><div class="mwrap" role="dialog" aria-modal="true"></div></div>

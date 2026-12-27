@@ -6,6 +6,8 @@ An interactive 3D globe of human history from 3500 BCE to 2026. Press play and w
 
 **Live:** https://history-of-the-globe.vercel.app
 
+**Spotted a mistake?** Press Report on the site. No account needed.
+
 **Want to fix or add something?** See [CONTRIBUTING.md](CONTRIBUTING.md). It all works from the browser.
 
 ## Run
@@ -46,6 +48,19 @@ Shareable links look like `#y=1279&e=mongol_empire` (`m=peo` for the peoples lay
 `docs/` has the data contract. Years are plain integers, negative for BCE, and there is no year 0.
 
 **Borders are stylized approximations.** Every territory is a set of coarse regions, not a surveyed frontier. Dates, reigns and populations come from general historical knowledge and have not been checked against sources one by one. Early dates in particular are often debated.
+
+## Reader reports
+
+The form in `js/report.js` posts to `api/report.js`, a Vercel function that saves each report in a private Blob store. Once an hour `.github/workflows/reports.yml` turns new reports into issues labelled `reader report`. Reporter names stay out of the public issues.
+
+```sh
+node --env-file=.env.local tools/reports.mjs         # waiting reports, with names
+node --env-file=.env.local tools/reports.mjs filed   # reports that already have an issue
+```
+
+`REPORTS_KEY` must have the same value in Vercel, in the repository's Actions secrets and in `.env.local`. GitHub pauses scheduled workflows after 60 days without repository activity; nothing is lost, and re-enabling it in the Actions tab collects what is waiting.
+
+The form needs the function, so it cannot send from `python3 -m http.server`.
 
 ## Tools
 

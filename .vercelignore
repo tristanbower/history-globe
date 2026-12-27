@@ -4,3 +4,4 @@
 /.github
 /OWNER-NOTES.md
 /CONTRIBUTING.md
+.env*
