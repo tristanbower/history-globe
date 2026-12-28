@@ -82,3 +82,6 @@ body.clean #top,body.clean #left,body.clean #panel,body.clean #mini,body.clean .
 #bWant:hover,#bWant:focus-visible{filter:brightness(1.12);outline:2px solid #fff3d6;outline-offset:2px}
 @keyframes wantPulse{50%{box-shadow:0 0 0 2px #0008,0 0 28px #f0c96aaa;transform:translateY(-1px)}}
 @media(prefers-reduced-motion:reduce){#bWant{animation:none}}
+
+#bSupport{display:inline-block;margin-left:6px;padding:5px 12px;border:1px solid #7fd4c1;border-radius:999px;background:#123c36;color:#d8fff4;font:700 13px Alegreya,serif;text-decoration:none}
+#bSupport:hover,#bSupport:focus-visible{filter:brightness(1.2);outline:2px solid #d8fff4;outline-offset:2px}
