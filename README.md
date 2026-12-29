@@ -70,3 +70,14 @@ node tools/crosscheck.mjs    # dangling references, look-alike neighbours
 node tools/recolor.mjs       # regenerate data/colors.js
 node tools/shoot.mjs out.png "?nointro&y=1279"   # headless Chrome screenshot (macOS)
 ```
+
+## Search pages
+
+`empires/`, `about/`, `privacy/`, `contact/`, `robots.txt` and `sitemap.xml` are generated from `data/` so search engines have plain HTML to read. After changing data, regenerate and commit them:
+
+```sh
+node tools/build-seo.mjs     # write the pages (--check only reports what is stale)
+node tools/check-seo.mjs     # canonical/OpenGraph meta, sitemap, links, share image
+```
+
+`assets/og-image.jpg` is the share card: the splash at 1200x630 with the buttons hidden, shot with `tools/shoot.mjs`.
