@@ -35,6 +35,7 @@ function page({ path, title, description, body, type = "website" }) {
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
 <meta name="theme-color" content="#0a0805">
+<meta name="google-adsense-account" content="ca-pub-3117426442839612">
 <meta property="og:site_name" content="${BRAND}">
 <meta property="og:type" content="${type}">
 <meta property="og:title" content="${esc(title)}">
