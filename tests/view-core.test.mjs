@@ -27,6 +27,9 @@ test("fitPlan skips unchanged sizes and reports what changed", () => {
   assert.deepEqual(fitPlan(null, 800, 600, 2), { sized: true, rated: true });
   const cur = { w: 800, h: 600, pr: 2 };
   assert.equal(fitPlan(cur, 800, 600, 2), null);
+  assert.equal(fitPlan(cur, 0, 600, 1.6), null);
+  assert.equal(fitPlan(cur, 800, 1, .8), null);
+  assert.deepEqual(fitPlan(cur, 799, 601, 1.6), { sized: true, rated: true });
   assert.deepEqual(fitPlan(cur, 800, 600, 1.6), { sized: false, rated: true });
   assert.deepEqual(fitPlan(cur, 1024, 600, 2), { sized: true, rated: false });
 });

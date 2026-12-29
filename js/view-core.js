@@ -10,6 +10,7 @@ export function adaptRatio(s, dt) {
 }
 /** what has to be resized to go from the applied size cur ({ w, h, pr } or null) to w x h at pr; null when nothing changed */
 export function fitPlan(cur, w, h, pr) {
+  if (w * pr < 1 || h * pr < 1) return null; // keep the last frame during a collapsed viewport
   const sized = !cur || cur.w !== w || cur.h !== h, rated = !cur || cur.pr !== pr;
   return sized || rated ? { sized, rated } : null;
 }

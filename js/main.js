@@ -13,7 +13,7 @@ async function boot() {
   const mk = list => { const own = buildOwnership(list), A = areaSeries(list, own, meta); list.forEach((o, i) => { o.idx = i + 1; o.series = A.s[i]; o.peak = A.peak[i]; o.rgb = hexRGB(o.color); o.soft = !o.family && (/peoples?$|cultur|^nations?$|tribal nations|chiefdoms|cities$|lands$/i.test(o.kind || "") || /peoples?$|nations$| lands$/i.test(o.name) ) && !/palace/.test(o.kind); if (o.soft) o.rgb[3] = 135; }); return { list, own, N: A.N, colors: [null, ...list.map(o => o.rgb)], buf: new Uint16Array(PROVINCES.length + 1) }; };
   app.data = data; data.events.forEach(e => { e.title = titleize(e.title); e.t = yearToT(e.y); e.pos = ll(e.lon, e.lat); }); data.events.sort((a, b) => a.y - b.y || b.imp - a.imp);
   app.emp = mk(data.empires); app.peo = mk(data.peoples); data.peoples.forEach(p => (p.isPeople = true)); app.byId = new Map([...data.peoples, ...data.empires].map(o => [o.id, o]));
-  app.labels = new Labels(); app.markers = new Markers(); globe.scene.add(app.labels.group, app.markers.group); globe.prU.push(app.markers.capU.pr); app.markers.capU.pr.value = globe.pr;
+  app.labels = new Labels(); app.markers = new Markers(globe.pixelRatio); globe.scene.add(app.labels.group, app.markers.group);
   const opt = async (p, f) => { try { f(await import(p)); } catch (e) { console.warn("optional module skipped:", p, e); } };
   await Promise.all([opt("./wonders.js", m => { app.wonders = new m.WonderLayer({ lean: .6 }); app.WONDERS = m.WONDERS; globe.scene.add(app.wonders.group); }), opt("./routes.js", m => { app.routes = new m.RouteLayer(); globe.scene.add(app.routes.group); })]);
   app.ui = new UI(app); bindGlobe(); readHash();
