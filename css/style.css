@@ -3,7 +3,7 @@
 html,body{height:100%;overflow:hidden;background:#020308;color:var(--bone);font:400 17px/1.4 var(--body);-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:3px}
-#stage,#stage canvas{position:fixed;inset:0;display:block;touch-action:none}#stage canvas{cursor:grab}#stage canvas:active{cursor:grabbing}#stage.hit canvas{cursor:pointer}
+#stage,#stage canvas{position:fixed;inset:0;display:block;touch-action:none}#stage{background:#020308}#stage canvas{width:100%;height:100%;cursor:grab}#stage canvas:active{cursor:grabbing}#stage.hit canvas{cursor:pointer}
 .vignette{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#020308cc,transparent 15%),linear-gradient(0deg,#020308f2,transparent 25%)}
 svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* bronze plate */

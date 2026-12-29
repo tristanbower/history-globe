@@ -5,6 +5,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ll, toLL, hexRGB, ease } from "./geo.js";
+import { adaptRatio, fitPlan, fixedBuffer, usesWebKit } from "./view-core.js";
 
 const PW = 4096, PH = 2048, TW = 1024;
 const vert = `varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -18,7 +19,7 @@ int pid(vec4 t){ return int(t.r*255.+.5)+256*int(t.g*255.+.5); }
 float own(vec4 m){ return floor(m.r*255.+.5)+256.*floor(m.g*255.+.5); }
 float bs(float x){ x=abs(x); return x<1. ? (4.-6.*x*x+3.*x*x*x)/6. : x<2. ? pow(2.-x,3.)/6. : 0.; }
 void main(){
-  vec3 n=normalize(vP), V=normalize(cameraPosition-vP); vec2 st=vUv*S; float cl=max(.08,sqrt(1.-n.y*n.y));
+  vec3 n=normalize(vP), V=normalize(cameraPosition-vP); vec2 st=vUv*S; float cl=max(.08,sqrt(max(0.,1.-n.y*n.y)));
   vec2 fw=max(fwidth(st),vec2(1e-4)), stp=max(vec2(1.),fw*.75);
   // ── province / owner field, b-spline filtered so borders are smooth at any zoom
   vec4 t0=prov(floor(st)); int id0=pid(t0); vec4 m0=texelFetch(tMeta,ivec2(id0,0),0); float o0=own(m0);
@@ -55,13 +56,18 @@ void main(){
   float coast=1.-smoothstep(0.,.5,abs(cv/ws-.45)); res+=vec3(.55,.40,.20)*coast*.10*dif;
   // city lights on the dark limb once electricity exists
   float nl=texture2D(tNight,vUv).r; res+=vec3(1.,.70,.32)*pow(max(nl-.12,0.),1.6)*5.*uNight*(1.-smoothstep(-.1,.45,L));
-  float fr=pow(1.-max(dot(n,V),0.),3.2); res+=vec3(.16,.36,.72)*fr*(.25+.9*dif);
+  // Normalized vectors can dot slightly above 1. A negative base to pow
+  // produces NaN on WebKit and bloom spreads one bad pixel across the globe.
+  float fr=pow(1.-clamp(dot(n,V),0.,1.),3.2); res+=vec3(.16,.36,.72)*fr*(.25+.9*dif);
   gl_FragColor=vec4(res,1.);
 }`;
 
 export class Globe {
   constructor(host) {
-    const r = this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+    this.fixed = usesWebKit(navigator.userAgent);
+    const r = this.renderer = new THREE.WebGLRenderer({
+      antialias: false, preserveDrawingBuffer: this.fixed, powerPreference: "high-performance"
+    });
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; host.appendChild(r.domElement); this.el = r.domElement;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x020308);
     this.camera = new THREE.PerspectiveCamera(38, 1, .01, 200); this.camera.position.copy(ll(40, 22, 4.2));
@@ -73,13 +79,31 @@ export class Globe {
     this.tCol = dt(this.col); this.tMeta = dt(this.meta); this.anim = 0;
     this.u = { tProv: { value: null }, tCol: { value: this.tCol }, tMeta: { value: this.tMeta }, tDay: { value: null }, tRelief: { value: null }, tNight: { value: null }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 }, uSel: { value: 0 }, uHover: { value: 0 }, uNight: { value: 0 }, uFill: { value: 1 }, uProvLines: { value: 0 } };
     const g = this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 256, 128), new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: this.u })); this.scene.add(g);
+    this.pixelRatio = { value: Math.min(devicePixelRatio || 1, 2) };
+    this.pointScale = { value: new THREE.Vector2(1, 1) };
     this.#sky(); this.#atmosphere();
     this.sunL = new THREE.DirectionalLight(0xffe6bf, 3); this.scene.add(this.sunL, new THREE.HemisphereLight(0x9db8ff, 0x40301c, .9));
-    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
-    this.composer = new EffectComposer(r, rt); this.composer.addPass(new RenderPass(this.scene, this.camera)); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .42, .55, .82); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
-    this.ray = new THREE.Raycaster(); this.sphere = new THREE.Sphere(new THREE.Vector3(), 1); this.pr = Math.min(devicePixelRatio || 1, 2); this.slow = 0;
-    addEventListener("resize", () => this.resize()); this.resize();
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.fixed ? 0 : 4 });
+    this.composer = new EffectComposer(r, rt); this.composer.addPass(new RenderPass(this.scene, this.camera)); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .42, .55, .82); this.composer.addPass(this.bloom);
+    const output = new OutputPass();
+    if (this.fixed) {
+      // RenderPass and bloom clear their own offscreen targets. Keep the last
+      // screen image intact until OutputPass replaces it in one fullscreen draw.
+      r.autoClear = false;
+      output.material.depthTest = output.material.depthWrite = false;
+      output.needsSwap = false; // screen only, no second HDR target needed
+    }
+    this.composer.addPass(output);
+    this.ray = new THREE.Raycaster(); this.sphere = new THREE.Sphere(new THREE.Vector3(), 1); this.slow = 0;
+    if (this.fixed) {
+      const { width, height } = fixedBuffer(innerWidth, innerHeight, devicePixelRatio);
+      r.setDrawingBufferSize(width, height, 1);
+      this.composer.setSize(width, height);
+    }
+    this.#fit(innerWidth, innerHeight, this.pr);
+    addEventListener("resize", () => { this.resizePending = true; });
   }
+  get pr() { return this.pixelRatio.value; }
   async load(onProg = () => {}) {
     let n = 0; const img = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => { onProg(++n / 4); res(i); }; i.onerror = () => rej(new Error("Could not load " + src)); i.src = src; });
     const [p, d, h, l] = await Promise.all(["assets/provinces.png", "assets/earth-day.jpg", "assets/earth-relief.jpg", "assets/earth-night.jpg"].map(img));
@@ -92,17 +116,36 @@ export class Globe {
     const N = 7500, p = new Float32Array(N * 3), c = new Float32Array(N * 3), s = new Float32Array(N), v = new THREE.Vector3(), ax = new THREE.Vector3(.4, .8, .35).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax), G = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
     for (let i = 0; i < N; i++) { if (i % 5 < 3) { const a = Math.random() * 6.2832; v.set(Math.cos(a), G() * .22, Math.sin(a)).normalize().applyQuaternion(q); } else v.randomDirection(); v.multiplyScalar(60).toArray(p, i * 3); const w = Math.random(), b = .25 + Math.pow(Math.random(), 5) * 1.6; c.set(w < .2 ? [b, b * .8, b * .58] : w < .5 ? [b * .72, b * .84, b] : [b, b * .97, b * .92], i * 3); s[i] = 1 + Math.pow(Math.random(), 9) * 3.2; }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("color", new THREE.BufferAttribute(c, 3)); g.setAttribute("s", new THREE.BufferAttribute(s, 1));
-    this.starU = { uTime: this.u.uTime, uPR: { value: 1 } };
-    this.scene.add(this.stars = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: this.starU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `attribute float s; attribute vec3 color; varying vec3 c; uniform float uTime,uPR; void main(){ c=color*(.8+.2*sin(uTime*(1.+fract(s*91.))+s*400.)); gl_PointSize=s*1.5*uPR; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec3 c; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(c,smoothstep(.5,.05,d)); }` })));
+    this.starU = { uTime: this.u.uTime, uPR: this.pixelRatio, pointScale: this.pointScale };
+    this.scene.add(this.stars = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: this.starU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `attribute float s; attribute vec3 color; varying vec3 c; uniform float uTime,uPR; void main(){ c=color*(.8+.2*sin(uTime*(1.+fract(s*91.))+s*400.)); gl_PointSize=s*1.5*uPR; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec3 c; uniform vec2 pointScale; void main(){ float d=length((gl_PointCoord-.5)*pointScale); gl_FragColor=vec4(c,smoothstep(.5,.05,d)); }` })));
     // milky-way haze
-    this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(80, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ax: { value: ax } }, vertexShader: `varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec3 d; uniform vec3 ax; float h(vec3 p){ return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5); } float ns(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); } void main(){ vec3 n=normalize(d); float b=exp(-pow(dot(n,ax)*4.2,2.)); float q=ns(n*4.)*.5+ns(n*9.)*.3+ns(n*21.)*.2; gl_FragColor=vec4((mix(vec3(.010,.014,.032),vec3(.060,.040,.030),q)*b*q*1.6+vec3(.0025,.003,.008)),1.); }` })));
+    this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(80, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ax: { value: ax } }, vertexShader: `varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec3 d; uniform vec3 ax; float h(vec3 p){ return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5); } float ns(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); } void main(){ vec3 n=normalize(d); float a=dot(n,ax)*4.2; float b=exp(-a*a); float q=ns(n*4.)*.5+ns(n*9.)*.3+ns(n*21.)*.2; gl_FragColor=vec4((mix(vec3(.010,.014,.032),vec3(.060,.040,.030),q)*b*q*1.6+vec3(.0025,.003,.008)),1.); }` })));
   }
   #atmosphere() {
     const m = new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uSun: this.u.uSun }, vertexShader: `varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: `varying vec3 p; uniform vec3 uSun; void main(){ vec3 V=normalize(p-cameraPosition); float b=length(cross(cameraPosition,V)); float h=clamp((b-1.)/.19,0.,1.); vec3 q=normalize(cameraPosition+V*dot(-cameraPosition,V)); float s=smoothstep(-.5,.9,dot(q,uSun)); float g=pow(1.-h,4.5); vec3 c=mix(vec3(.10,.24,.62),vec3(.42,.66,1.),pow(1.-h,8.)); c=mix(c,vec3(1.,.62,.30),smoothstep(.35,-.25,dot(q,uSun))*.35); gl_FragColor=vec4(c*g*(.12+1.05*s),1.); }` });
     this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.2, 96, 64), m));
   }
-  resize() { const w = innerWidth, h = innerHeight; this.w = w; this.h = h; this.camera.aspect = w / h; this.camera.fov = w < h ? 56 : 38; this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h); this.composer.setPixelRatio(this.pr); this.composer.setSize(w, h); this.starU.uPR.value = this.pr; this.#view(); }
+  #fit(w, h, pr) {
+    if (this.fixed) {
+      if (!w || !h || (this.w === w && this.h === h)) return;
+      // CSS fills the stage. Project in CSS pixels, compensating for unequal
+      // scaling of square WebGL point sprites when the aspect ratio changes.
+      const x = this.el.width / w, y = this.el.height / h;
+      this.pixelRatio.value = Math.max(x, y);
+      this.pointScale.value.set(this.pr / x, this.pr / y);
+    } else {
+      const plan = fitPlan(this, w, h, pr);
+      if (!plan) return;
+      this.pixelRatio.value = pr;
+      this.renderer.setDrawingBufferSize(w, h, pr);
+      this.composer.setSize(this.el.width, this.el.height);
+      if (!plan.sized) return;
+    }
+    this.w = w; this.h = h;
+    this.camera.fov = w < h ? 56 : 38;
+    this.#view();
+  }
   #view() { this.camera.setViewOffset(this.w, this.h, this.shift, this.shiftY, this.w, this.h); this.camera.updateProjectionMatrix(); }
   /** ownership array (1-based), colors: idx -> [r,g,b]; animate = wash in colours with a conquest flash */
   setOwners(own, colors, animate = true) {
@@ -122,12 +165,16 @@ export class Globe {
   /** screen position of a surface point, or null when behind the horizon */
   project(v) { const d = this.camera.position.length(); if (v.clone().normalize().dot(this.camera.position) / d < 1 / d + .02) return null; const p = v.clone().project(this.camera); return [(p.x + 1) / 2 * this.w, (1 - p.y) / 2 * this.h]; }
   render(dt) {
+    // A canvas resize clears the frame. Consume both changes here, before drawing.
+    const pr = this.fixed ? this.pr : adaptRatio(this, dt);
+    if (this.resizePending || pr !== this.pr) {
+      this.resizePending = false;
+      this.#fit(innerWidth, innerHeight, pr);
+    }
     this.u.uTime.value += dt; this.#animate(dt); this.#move(dt);
     const k = 1 - Math.exp(-dt * 5); if (Math.abs(this.shiftT - this.shift) > .3 || Math.abs(this.shiftYT - this.shiftY) > .3) { this.shift += (this.shiftT - this.shift) * k; this.shiftY += (this.shiftYT - this.shiftY) * k; this.#view(); }
     const e = this.camera.matrixWorld.elements, f = this.camera.position.clone().normalize(); this.u.uSun.value.copy(f).multiplyScalar(.78).add(new THREE.Vector3(e[0], e[1], e[2]).multiplyScalar(-.62)).add(new THREE.Vector3(e[4], e[5], e[6]).multiplyScalar(.42)).normalize(); this.sunL.position.copy(this.u.uSun.value).multiplyScalar(5);
     this.composer.render(dt);
-    // adaptive resolution: keep it smooth on weaker GPUs
-    if (dt > .030 && dt < .5) this.slow++; else this.slow = Math.max(0, this.slow - .5); if (this.slow > 50 && this.pr > .8) { this.pr = Math.max(.8, this.pr * .8); this.slow = 0; this.resize(); }
   }
 }
 export function slerp(a, b, t) { const w = a.angleTo(b); if (w < 1e-4) return b.clone(); const s = Math.sin(w); if (s < 1e-4) return a.clone().lerp(b, t).normalize(); return a.clone().multiplyScalar(Math.sin((1 - t) * w) / s).add(b.clone().multiplyScalar(Math.sin(t * w) / s)); }

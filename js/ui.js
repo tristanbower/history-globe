@@ -1,4 +1,4 @@
-import { yearToT, tToYear, intYear, fmtYear, span, alive, MIN_Y, MAX_Y } from "./timeline-core.js"; import { TYPE } from "./markers.js"; import { titleCase, PROVINCES } from "../data/provinces.js"; import meta from "../data/provinces-meta.js"; import { FILE_REGION } from "../data/index.js"; import { Recorder } from "./recorder.js"; import { toLL } from "./geo.js"; import { openReport, openWant } from "./report.js";
+import { yearToT, tToYear, intYear, fmtYear, span, alive, MIN_Y, MAX_Y } from "./timeline-core.js"; import { TYPE } from "./markers.js"; import { titleCase, PROVINCES } from "../data/provinces.js"; import meta from "../data/provinces-meta.js"; import { FILE_REGION } from "../data/index.js"; import { Recorder } from "./recorder.js"; import { toLL } from "./geo.js"; import { openReport, openWant } from "./report.js"; import { resumeAfterScrub } from "./view-core.js";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const areaTxt = k => k >= 1000 ? `${(k / 1000).toFixed(k >= 9950 ? 0 : 1)}M km²` : k > 0 ? `${Math.max(1, Math.round(k / 10) * 10 || k).toLocaleString()}k km²` : "none";
@@ -21,9 +21,11 @@ export class UI {
   layout() { const g = this.app.globe, wide = innerWidth > 860, open = !$("#panel").hidden; g.shiftT = wide ? (open ? 95 : -60) * Math.min(1, innerWidth / 1500) * (open ? 1 : .9) : 0; g.shiftYT = wide ? 34 : open ? innerHeight * .24 : 20; document.body.style.setProperty("--mid", wide ? (open ? `calc(50% - ${innerWidth > 1180 ? 68 : 40}px)` : innerWidth > 1180 ? "50%" : "calc(50% + 130px)") : "50%"); }
   // ───────── timeline
   #timeline() {
-    const el = $("#tl"), A = this.app; let drag = false, was = false; const T = e => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
-    el.addEventListener("pointerdown", e => { drag = true; was = A.playing; A.play(false); if (A.tour) this.endTour(); el.setPointerCapture(e.pointerId); A.selEv = null; this.eventCard(null); A.setT(T(e)); }); el.addEventListener("pointermove", e => { const t = T(e), tip = $("#tltip"); tip.hidden = false; tip.style.left = Math.max(5, Math.min(95, t * 100)) + "%"; const y = intYear(tToYear(t)); const er = this.era(y); tip.textContent = `${yr(y)}${er ? " · " + er.name : ""}`; if (drag) { A.setT(t); A.audio?.ui("scrub"); } });
-    el.addEventListener("pointerup", () => { drag = false; if (was) A.play(true); }); el.addEventListener("pointerleave", () => ($("#tltip").hidden = true)); requestAnimationFrame(() => this.drawTl());
+    const el = $("#tl"), A = this.app; let drag = null, was = false; const T = e => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+    el.addEventListener("pointerdown", e => { if (drag !== null) return; drag = e.pointerId; was = A.playing; A.play(false); if (A.tour) this.endTour(); el.setPointerCapture(e.pointerId); A.selEv = null; this.eventCard(null); A.setT(T(e)); }); el.addEventListener("pointermove", e => { const t = T(e), tip = $("#tltip"); tip.hidden = false; tip.style.left = Math.max(5, Math.min(95, t * 100)) + "%"; const y = intYear(tToYear(t)); const er = this.era(y); tip.textContent = `${yr(y)}${er ? " · " + er.name : ""}`; if (drag === e.pointerId) { A.setT(t); A.audio?.ui("scrub"); } });
+    // end of a scrub, however it ends (release, cancelled touch, lost capture); never restart history by resuming at the end
+    const end = e => { if (drag !== e.pointerId) return; drag = null; if (resumeAfterScrub(was, A.year, MAX_Y) && !A.playing) A.play(true); was = false; };
+    for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(k, end); el.addEventListener("pointerleave", () => ($("#tltip").hidden = true)); requestAnimationFrame(() => this.drawTl());
   }
   era(y) { return this.app.data.eras.find(e => y >= e.from && y < e.to) || this.app.data.eras.at(-1); }
   drawTl() {
