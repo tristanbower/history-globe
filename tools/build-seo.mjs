@@ -130,18 +130,20 @@ function aboutPage(d) {
 function privacyPage() {
   const body = `${crumbs([[BRAND, "/"], ["Privacy"]])}
 <h1>Privacy</h1>
-<p class="lede">Short version: no accounts, no ads, no analytics, no cookies. The only thing we keep is what you choose to send us.</p>
+<p class="lede">You can explore without an account. Reports and feature requests may become public.</p>
 <h2>Using the globe</h2>
 <p>The globe runs in your browser. We do not set cookies, use analytics or track you across sites. Like any website, our host (Vercel) receives standard request information such as your IP address and browser type in order to serve the pages. The fonts load from Google Fonts and the 3D library loads from jsDelivr, so those services also see that request.</p>
+<h2>Advertising</h2>
+<p>Our pages include a Google AdSense publisher ID for site verification. We currently show no ads and load no advertising scripts.</p>
 <h2>Reports and requests</h2>
 <p>When you use <b>Report</b> or <b>Tell us what you want</b>, we store what you typed, the optional name you gave, the map view you were on and the time, in private storage. Your IP address is used briefly to limit repeated sending and is not saved with the report.</p>
-<p>The text of a report may be copied into a public issue on our <a href="${REPO}/issues">GitHub project</a> so it can be fixed in the open. Your name is never put in the public issue; only the people who run the globe see it.</p>
+<p>We may publish your report or request, including its text, map view, time and report ID, on our <a href="${REPO}/issues">GitHub project</a>. We keep the optional name field private. Please leave personal details out of the other fields. We may keep a private copy after filing an issue.</p>
 <h2>Links to other sites</h2>
 <p>Links such as Ko-fi and GitHub take you to sites with their own privacy policies.</p>
 <h2>Questions</h2>
 <p>See <a href="/contact/">Contact</a>.</p>
-<p class="dim">Last updated 28 December 2026.</p>`;
-  return page({ path: "/privacy/", title: `Privacy · ${BRAND}`, description: `How ${BRAND} handles your data: no accounts, no ads, no analytics, no cookies. Only reports you choose to send are stored.`, body });
+<p class="dim">Last updated 29 December 2026.</p>`;
+  return page({ path: "/privacy/", title: `Privacy · ${BRAND}`, description: `How ${BRAND} handles visits, reader reports and feature requests, including what may appear on GitHub.`, body });
 }
 
 function contactPage() {
