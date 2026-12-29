@@ -19,7 +19,7 @@ async function boot() {
   app.ui = new UI(app); bindGlobe(); readHash();
   setYear(app.year, false, true); requestAnimationFrame(frame);
   const b = $("#go"); b.disabled = false; b.firstElementChild.textContent = "Begin history"; $("#goq").hidden = false;
-  $("#ilede").textContent = `${data.empires.length} empires and states. ${data.peoples.length} peoples. ${data.events.length} events. Fifty-five centuries of everyone wanting that hill.`;
+  $("#ilede").textContent = `All of human history and civilization across the globe. ${data.empires.length} empires and states. ${data.peoples.length} peoples. ${data.events.length} events. Fifty-five centuries of everyone wanting that hill.`;
   b.onclick = () => { start(); }; $("#goq").onclick = () => { start(); app.ui.openTours(); };
   if (qs.has("nointro")) start(true);
   app.ready = true;
