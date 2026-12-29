@@ -1,4 +1,4 @@
-// node --test tests/
+// node --test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { adaptRatio, fitPlan, Tap, resumeAfterScrub, MIN_PR, SLOW_FRAMES } from "../js/view-core.js";
@@ -11,7 +11,7 @@ test("adaptRatio keeps the ratio on fast frames", () => {
 
 test("adaptRatio drops 20% after sustained slow frames, then resets the counter", () => {
   const s = { pr: 2, slow: 0 }; let pr = 2, n = 0;
-  while (pr === 2) { pr = adaptRatio(s, .05); n++; }
+  while (pr === 2 && n <= SLOW_FRAMES) { pr = adaptRatio(s, .05); n++; }
   assert.equal(n, SLOW_FRAMES + 1); assert.equal(pr, 1.6); assert.equal(s.slow, 0);
   assert.equal(s.pr, 2, "does not apply the ratio itself; the caller applies it before drawing");
 });
@@ -54,8 +54,14 @@ test("Tap: a pinch is not a tap, whichever finger lifts first", () => {
   }
 });
 
+test("Tap: a second finger landing alone on the canvas cannot select", () => {
+  const t = new Tap();
+  t.start(2, 100, 100, 0, false);
+  assert.equal(t.end(2, 100, 100, 50), false);
+});
+
 test("Tap: a cancelled gesture never fires a tap, and the next gesture works", () => {
-  const t = new Tap(); t.start(1, 0, 0, 0); t.cancel(1); assert.equal(t.end(1, 0, 0, 50), false);
+  const t = new Tap(); t.start(1, 0, 0, 0); t.cancel(); assert.equal(t.end(1, 0, 0, 50), false);
   t.start(2, 0, 0, 100); assert.equal(t.end(2, 0, 0, 150), true);
 });
 

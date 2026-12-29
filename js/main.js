@@ -55,7 +55,7 @@ function bindGlobe() {
     if (!b && app.layers.wonders && app.WONDERS) for (const w of app.WONDERS) if (w.y <= app.year && (!w.end || w.end > app.year)) { const p = app.globe.project(w._p ||= ll(w.lon, w.lat, 1.012)); if (p) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < Math.min(bd, 16)) { bd = d; b = { w }; } } } return b; };
   const at = (x, y) => { const h = app.globe.hit(x, y); if (!h) return null; const p = app.globe.provAt(...h); return p ? { p, o: app.own[p] ? app[app.mode].list[app.own[p] - 1] : null } : null; };
   el.addEventListener("pointerdown", e => { tap.start(e.pointerId, e.clientX, e.clientY, performance.now(), e.isPrimary); app.ui.tip(null); });
-  el.addEventListener("pointercancel", e => tap.cancel(e.pointerId));
+  el.addEventListener("pointercancel", () => tap.cancel());
   el.addEventListener("pointermove", e => { tap.move(e.pointerId, e.clientX, e.clientY); if (e.buttons || performance.now() - mv < 40) return; mv = performance.now(); const x = e.clientX, y = e.clientY, th = thing(x, y), a = th ? null : at(x, y); app.globe.u.uHover.value = a?.o ? a.o.idx : 0; st.classList.toggle("hit", !!(th || a?.o)); app.ui.tip(th || a, x, y); });
   el.addEventListener("pointerleave", () => { app.ui.tip(null); app.globe.u.uHover.value = 0; });
   el.addEventListener("pointerup", e => { if (!tap.end(e.pointerId, e.clientX, e.clientY, performance.now())) return; /* drags, pinches and long presses are not clicks */ const th = thing(e.clientX, e.clientY); if (th?.ev) return app.openEvent(th.ev, false); if (th?.w) return app.ui.wonderCard(th.w); const a = at(e.clientX, e.clientY); app.ui.eventCard(null); if (a?.o) app.select(a.o, { fly: false }); else app.select(null); });

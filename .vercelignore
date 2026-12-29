@@ -1,6 +1,7 @@
 # Kept in the repo, not served on the site
 /docs
 /tools
+/tests
 /.github
 /OWNER-NOTES.md
 /CONTRIBUTING.md
