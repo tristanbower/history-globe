@@ -1,7 +1,7 @@
 // node --test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adaptRatio, fitPlan, Tap, resumeAfterScrub, MIN_PR, SLOW_FRAMES } from "../js/view-core.js";
+import { fixedBuffer, usesWebKit, adaptRatio, fitPlan, Tap, resumeAfterScrub, MIN_PR, SLOW_FRAMES } from "../js/view-core.js";
 
 test("adaptRatio keeps the ratio on fast frames", () => {
   const s = { pr: 2, slow: 0 };
@@ -74,4 +74,24 @@ test("resumeAfterScrub resumes unless scrubbed to the end", () => {
   assert.equal(resumeAfterScrub(true, 1500, 2026), true);
   assert.equal(resumeAfterScrub(true, 2026, 2026), false, "play() at the end would restart history");
   assert.equal(resumeAfterScrub(false, 1500, 2026), false);
+});
+
+test("retain WebKit frames including iOS browsers, keep Blink and Gecko adaptive", () => {
+  const apple = "Mozilla/5.0 AppleWebKit/605.1.15 (KHTML, like Gecko)";
+  for (const suffix of ["", " Version/26.5 Safari/605.1.15", " CriOS/144 Mobile/15E148 Safari/604.1", " FxiOS/131 Safari/605.1"])
+    assert.equal(usesWebKit(apple + suffix), true);
+  for (const browser of ["Chrome", "HeadlessChrome", "Chromium"])
+    assert.equal(usesWebKit(apple + " " + browser + "/151.0 Safari/537.36"), false);
+  assert.equal(usesWebKit("Mozilla/5.0 Gecko/20100101 Firefox/150.0"), false);
+});
+
+test("WebKit preallocation bounds the HDR budget and survives a collapsed initial viewport", () => {
+  assert.deepEqual(fixedBuffer(0, 0, 2), { width: 960, height: 720 });
+  assert.deepEqual(fixedBuffer(1200, 800, 1), { width: 1200, height: 800 });
+  assert.deepEqual(fixedBuffer(375, 812, 3), fixedBuffer(375, 812, 2));
+  for (const [w, h] of [[1440, 900], [3840, 2160], [7680, 550], [600, 3840]]) {
+    const { width, height } = fixedBuffer(w, h, 2);
+    assert.ok(width * height <= 2100000 && Math.max(width, height) <= 2560);
+    assert.ok(Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0);
+  }
 });

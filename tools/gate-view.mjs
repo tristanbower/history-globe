@@ -2,29 +2,16 @@
 // CHROME_PATH overrides the binary. Set FRAME_DIR to save the before/drop/after PNGs.
 import { spawn } from "node:child_process";
 import { rmSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
-import { readFile, realpath } from "node:fs/promises";
-import { createServer } from "node:http";
+import { realpath } from "node:fs/promises";
+import { serve } from "./gate-server.mjs";
 import { tmpdir } from "node:os";
-import { extname, join, sep } from "node:path";
+import { join } from "node:path";
 import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const root = await realpath(process.argv[2] || join(import.meta.dirname, ".."));
 const W = 1400, H = 860;
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json" };
-const srv = createServer(async (req, res) => {
-  try {
-    const path = decodeURIComponent(req.url.split("?")[0]);
-    const file = await realpath(join(root, path === "/" ? "index.html" : path));
-    const type = types[extname(file)];
-    if (!file.startsWith(root + sep) || !type) throw Error();
-    const body = await readFile(file);
-    res.writeHead(200, { "content-type": type }).end(body);
-  } catch {
-    res.writeHead(404).end();
-  }
-}).listen(0, "127.0.0.1");
-await once(srv, "listening");
+const srv = await serve(root);
 const { port } = srv.address();
 const dir = mkdtempSync(join(tmpdir(), "globe-gate-"));
 const mac = process.platform === "darwin";

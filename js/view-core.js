@@ -1,5 +1,19 @@
 // Pure view logic (no DOM, no three.js) so it can be tested in node.
 
+// Safari, WKWebView and iOS browsers. Desktop Blink also advertises AppleWebKit.
+export function usesWebKit(ua) {
+  return /AppleWebKit\//.test(ua) && !/(?:Chrome|Chromium|HeadlessChrome)\//.test(ua);
+}
+
+// Preallocate once. Bound the cost of preserved color, HDR, depth and bloom on
+// Retina displays, and leave room to grow from a narrow window or a phone.
+export function fixedBuffer(w, h, dpr) {
+  const width = Math.max(960, w * Math.min(dpr || 1, 2));
+  const height = Math.max(720, h * Math.min(dpr || 1, 2));
+  const scale = Math.min(1, Math.sqrt(2100000 / (width * height)), 2560 / Math.max(width, height));
+  return { width: Math.floor(width * scale), height: Math.floor(height * scale) };
+}
+
 /** adaptive resolution: the lowest pixel ratio we will drop to, and how many slow frames trigger a drop */
 export const MIN_PR = .8, SLOW_FRAMES = 50;
 /** count slow frames on s ({ pr, slow }) and return the pixel ratio the next frame should draw at */
