@@ -1,6 +1,6 @@
 import { Globe } from "./globe.js"; import { Labels, provPos } from "./labels.js"; import { Markers, activeEvents } from "./markers.js";
 import { buildOwnership, areaSeries, yearToT, tToYear, intYear, alive, MIN_Y, MAX_Y } from "./timeline-core.js";
-import { loadData } from "../data/index.js"; import { PROVINCES } from "../data/provinces.js"; import meta from "../data/provinces-meta.js"; import { hexRGB, ll } from "./geo.js"; import { UI } from "./ui.js"; import * as THREE from "three";
+import { loadData } from "../data/index.js"; import { PROVINCES } from "../data/provinces.js"; import meta from "../data/provinces-meta.js"; import { hexRGB, ll } from "./geo.js"; import { UI } from "./ui.js"; import { Tap } from "./view-core.js"; import * as THREE from "three";
 
 const $ = s => document.querySelector(s), qs = new URLSearchParams(location.search), DURATION = 330; // seconds for the whole of history at 1x
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -13,7 +13,7 @@ async function boot() {
   const mk = list => { const own = buildOwnership(list), A = areaSeries(list, own, meta); list.forEach((o, i) => { o.idx = i + 1; o.series = A.s[i]; o.peak = A.peak[i]; o.rgb = hexRGB(o.color); o.soft = !o.family && (/peoples?$|cultur|^nations?$|tribal nations|chiefdoms|cities$|lands$/i.test(o.kind || "") || /peoples?$|nations$| lands$/i.test(o.name) ) && !/palace/.test(o.kind); if (o.soft) o.rgb[3] = 135; }); return { list, own, N: A.N, colors: [null, ...list.map(o => o.rgb)], buf: new Uint16Array(PROVINCES.length + 1) }; };
   app.data = data; data.events.forEach(e => { e.title = titleize(e.title); e.t = yearToT(e.y); e.pos = ll(e.lon, e.lat); }); data.events.sort((a, b) => a.y - b.y || b.imp - a.imp);
   app.emp = mk(data.empires); app.peo = mk(data.peoples); data.peoples.forEach(p => (p.isPeople = true)); app.byId = new Map([...data.peoples, ...data.empires].map(o => [o.id, o]));
-  app.labels = new Labels(); app.markers = new Markers(); globe.scene.add(app.labels.group, app.markers.group);
+  app.labels = new Labels(); app.markers = new Markers(); globe.scene.add(app.labels.group, app.markers.group); globe.prU.push(app.markers.capU.pr); app.markers.capU.pr.value = globe.pr;
   const opt = async (p, f) => { try { f(await import(p)); } catch (e) { console.warn("optional module skipped:", p, e); } };
   await Promise.all([opt("./wonders.js", m => { app.wonders = new m.WonderLayer({ lean: .6 }); app.WONDERS = m.WONDERS; globe.scene.add(app.wonders.group); }), opt("./routes.js", m => { app.routes = new m.RouteLayer(); globe.scene.add(app.routes.group); })]);
   app.ui = new UI(app); bindGlobe(); readHash();
@@ -48,16 +48,17 @@ app.select = (o, { fly = true, travel = true } = {}) => {
 app.openEvent = (e, travel = true) => { if (travel) { app.play(false); setYear(e.y, true); } app.selEv = e; app.globe.flyTo(e.lon, e.lat, Math.min(app.globe.camera.position.length(), 2.1)); app.ui.eventCard(e); };
 app.jumpEvent = d => { const L = app.data.events.filter(e => e.imp === 3), i = d > 0 ? L.findIndex(e => e.y > app.year) : L.findLastIndex(e => e.y < app.year); if (L[i]) app.openEvent(L[i]); };
 
-let dn = null, mv = 0;
+let mv = 0; const tap = new Tap();
 function bindGlobe() {
   const el = app.globe.el, st = $("#stage"), thing = (x, y) => { // nearest marker / wonder under the pointer
     let b = null, bd = 24; if (app.layers.events) for (const s of app.markers.slots) if (s.ev && s.vis > .3) { const p = app.globe.project(s.s.position); if (p) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = { ev: s.ev }; } } }
     if (!b && app.layers.wonders && app.WONDERS) for (const w of app.WONDERS) if (w.y <= app.year && (!w.end || w.end > app.year)) { const p = app.globe.project(w._p ||= ll(w.lon, w.lat, 1.012)); if (p) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < Math.min(bd, 16)) { bd = d; b = { w }; } } } return b; };
   const at = (x, y) => { const h = app.globe.hit(x, y); if (!h) return null; const p = app.globe.provAt(...h); return p ? { p, o: app.own[p] ? app[app.mode].list[app.own[p] - 1] : null } : null; };
-  el.addEventListener("pointerdown", e => { dn = [e.clientX, e.clientY, performance.now()]; app.ui.tip(null); });
-  el.addEventListener("pointermove", e => { if (e.buttons || performance.now() - mv < 40) return; mv = performance.now(); const x = e.clientX, y = e.clientY, th = thing(x, y), a = th ? null : at(x, y); app.globe.u.uHover.value = a?.o ? a.o.idx : 0; st.classList.toggle("hit", !!(th || a?.o)); app.ui.tip(th || a, x, y); });
+  el.addEventListener("pointerdown", e => { tap.start(e.pointerId, e.clientX, e.clientY, performance.now(), e.isPrimary); app.ui.tip(null); });
+  el.addEventListener("pointercancel", e => tap.cancel(e.pointerId));
+  el.addEventListener("pointermove", e => { tap.move(e.pointerId, e.clientX, e.clientY); if (e.buttons || performance.now() - mv < 40) return; mv = performance.now(); const x = e.clientX, y = e.clientY, th = thing(x, y), a = th ? null : at(x, y); app.globe.u.uHover.value = a?.o ? a.o.idx : 0; st.classList.toggle("hit", !!(th || a?.o)); app.ui.tip(th || a, x, y); });
   el.addEventListener("pointerleave", () => { app.ui.tip(null); app.globe.u.uHover.value = 0; });
-  el.addEventListener("pointerup", e => { if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 6 || performance.now() - dn[2] > 500) return; const th = thing(e.clientX, e.clientY); if (th?.ev) return app.openEvent(th.ev, false); if (th?.w) return app.ui.wonderCard(th.w); const a = at(e.clientX, e.clientY); app.ui.eventCard(null); if (a?.o) app.select(a.o, { fly: false }); else app.select(null); });
+  el.addEventListener("pointerup", e => { if (!tap.end(e.pointerId, e.clientX, e.clientY, performance.now())) return; /* drags, pinches and long presses are not clicks */ const th = thing(e.clientX, e.clientY); if (th?.ev) return app.openEvent(th.ev, false); if (th?.w) return app.ui.wonderCard(th.w); const a = at(e.clientX, e.clientY); app.ui.eventCard(null); if (a?.o) app.select(a.o, { fly: false }); else app.select(null); });
 }
 function readHash() { const h = new URLSearchParams(location.hash.slice(1)), g = k => h.get(k) ?? qs.get(k); const y = parseInt(g("y"), 10); if (!isNaN(y) && y) app.year = Math.max(MIN_Y, Math.min(MAX_Y, y)); if (g("m") === "peo") app.mode = "peo"; const c = g("c"); if (c) app.camLL = c.split(",").map(Number); const e = g("e"); if (e && app.byId.get(e)) setTimeout(() => { const o = app.byId.get(e); app.select(o, { travel: isNaN(y), fly: !c }); }, 60); app.ui.modeChanged(); }
 app.link = () => `${location.origin}${location.pathname}#y=${app.year}${app.sel ? "&e=" + app.sel.id : ""}${app.mode === "peo" ? "&m=peo" : ""}`;
@@ -71,7 +72,7 @@ function frame(now) {
   lblT += dt; if (app.dirty && lblT > .12) { lblT = 0; app.dirty = false; app.labels.sync(app.own, w.list, app.mode); if (app.mode === "emp") { const c = []; for (const o of app.data.empires) if (alive(o, app.year)) for (const k of o.capitals || []) if ((k.from ?? o.start) <= app.year && (k.to ?? o.end) >= app.year) c.push(k); app.markers.setCapitals(c); app.caps = c; } else app.markers.setCapitals([]); app.ui.world(); }
   app.labels.group.visible = app.layers.labels; app.labels.update(dt, g.camera, innerHeight, app.sel?.idx);
   slow += dt; if (slow > .09) { slow = 0; const ev = app.layers.events ? activeEvents(app.data.events, app.yf, app.playing, app.speed) : []; if (app.selEv && !ev.includes(app.selEv)) ev.unshift(app.selEv); app.markers.sync(ev.slice(0, 15)); app.ui.tick(ev); app.audio?.setYear(app.year); }
-  app.markers.caps.visible = app.layers.capitals; app.markers.update(dt, g.camera, app.selEv); app.markers.capU.pr.value = g.pr;
+  app.markers.caps.visible = app.layers.capitals; app.markers.update(dt, g.camera, app.selEv);
   app.wonders?.setVisible(app.layers.wonders); app.wonders?.update(app.year, dt, g.camera); app.routes?.setVisible(app.layers.routes); app.routes?.update(app.year, dt, g.camera);
   const idle = now - g.lastInput > 9000; g.controls.autoRotate = !reduced && app.layers.rotate && !g.fly && !g.follow && !app.tour && ((idle && !app.sel && !app.selEv) || !app.started); if (!app.started) g.shiftT = innerWidth > 860 ? -innerWidth * .2 : 0;
   g.u.uProvLines.value = app.layers.provinces ? .9 : 0; g.render(raw); app.recorder?.frame(); app.frames = (app.frames || 0) + 1;

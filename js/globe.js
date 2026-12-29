@@ -5,6 +5,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ll, toLL, hexRGB, ease } from "./geo.js";
+import { adaptRatio, fitPlan } from "./view-core.js";
 
 const PW = 4096, PH = 2048, TW = 1024;
 const vert = `varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -78,6 +79,7 @@ export class Globe {
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(r, rt); this.composer.addPass(new RenderPass(this.scene, this.camera)); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .42, .55, .82); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
     this.ray = new THREE.Raycaster(); this.sphere = new THREE.Sphere(new THREE.Vector3(), 1); this.pr = Math.min(devicePixelRatio || 1, 2); this.slow = 0;
+    this.size = null; this.prU = [this.starU.uPR]; // prU: pixel-ratio uniforms kept in step with the canvas (other layers push theirs)
     addEventListener("resize", () => this.resize()); this.resize();
   }
   async load(onProg = () => {}) {
@@ -102,7 +104,18 @@ export class Globe {
       fragmentShader: `varying vec3 p; uniform vec3 uSun; void main(){ vec3 V=normalize(p-cameraPosition); float b=length(cross(cameraPosition,V)); float h=clamp((b-1.)/.19,0.,1.); vec3 q=normalize(cameraPosition+V*dot(-cameraPosition,V)); float s=smoothstep(-.5,.9,dot(q,uSun)); float g=pow(1.-h,4.5); vec3 c=mix(vec3(.10,.24,.62),vec3(.42,.66,1.),pow(1.-h,8.)); c=mix(c,vec3(1.,.62,.30),smoothstep(.35,-.25,dot(q,uSun))*.35); gl_FragColor=vec4(c*g*(.12+1.05*s),1.); }` });
     this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.2, 96, 64), m));
   }
-  resize() { const w = innerWidth, h = innerHeight; this.w = w; this.h = h; this.camera.aspect = w / h; this.camera.fov = w < h ? 56 : 38; this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h); this.composer.setPixelRatio(this.pr); this.composer.setSize(w, h); this.starU.uPR.value = this.pr; this.#view(); }
+  resize() { this.#fit(innerWidth, innerHeight, this.pr); }
+  /** size canvas, composer and camera to w x h at pr. Skips when unchanged, and resizes each buffer once.
+   *  Resizing a canvas clears it, so this must run before a draw, never between a draw and the browser showing it. */
+  #fit(w, h, pr) {
+    const plan = fitPlan(this.size, w, h, pr); if (!plan) return false; this.size = { w, h, pr }; this.w = w; this.h = h; this.pr = pr;
+    // one drawing-buffer resize (setPixelRatio + setSize would resize the canvas twice)
+    this.renderer.setDrawingBufferSize(w, h, pr); this.el.style.width = w + "px"; this.el.style.height = h + "px";
+    if (plan.rated) this.composer.setPixelRatio(pr); // resizes the targets at the current size
+    if (plan.sized) { this.composer.setSize(w, h); this.camera.aspect = w / h; this.camera.fov = w < h ? 56 : 38; this.#view(); }
+    if (plan.rated) for (const u of this.prU) u.value = pr;
+    return true;
+  }
   #view() { this.camera.setViewOffset(this.w, this.h, this.shift, this.shiftY, this.w, this.h); this.camera.updateProjectionMatrix(); }
   /** ownership array (1-based), colors: idx -> [r,g,b]; animate = wash in colours with a conquest flash */
   setOwners(own, colors, animate = true) {
@@ -122,12 +135,12 @@ export class Globe {
   /** screen position of a surface point, or null when behind the horizon */
   project(v) { const d = this.camera.position.length(); if (v.clone().normalize().dot(this.camera.position) / d < 1 / d + .02) return null; const p = v.clone().project(this.camera); return [(p.x + 1) / 2 * this.w, (1 - p.y) / 2 * this.h]; }
   render(dt) {
+    // adaptive resolution: keep it smooth on weaker GPUs. Applied before drawing, so the canvas is never cleared after a frame.
+    this.#fit(this.w, this.h, adaptRatio(this, dt));
     this.u.uTime.value += dt; this.#animate(dt); this.#move(dt);
     const k = 1 - Math.exp(-dt * 5); if (Math.abs(this.shiftT - this.shift) > .3 || Math.abs(this.shiftYT - this.shiftY) > .3) { this.shift += (this.shiftT - this.shift) * k; this.shiftY += (this.shiftYT - this.shiftY) * k; this.#view(); }
     const e = this.camera.matrixWorld.elements, f = this.camera.position.clone().normalize(); this.u.uSun.value.copy(f).multiplyScalar(.78).add(new THREE.Vector3(e[0], e[1], e[2]).multiplyScalar(-.62)).add(new THREE.Vector3(e[4], e[5], e[6]).multiplyScalar(.42)).normalize(); this.sunL.position.copy(this.u.uSun.value).multiplyScalar(5);
     this.composer.render(dt);
-    // adaptive resolution: keep it smooth on weaker GPUs
-    if (dt > .030 && dt < .5) this.slow++; else this.slow = Math.max(0, this.slow - .5); if (this.slow > 50 && this.pr > .8) { this.pr = Math.max(.8, this.pr * .8); this.slow = 0; this.resize(); }
   }
 }
 export function slerp(a, b, t) { const w = a.angleTo(b); if (w < 1e-4) return b.clone(); const s = Math.sin(w); if (s < 1e-4) return a.clone().lerp(b, t).normalize(); return a.clone().multiplyScalar(Math.sin((1 - t) * w) / s).add(b.clone().multiplyScalar(Math.sin(t * w) / s)); }
