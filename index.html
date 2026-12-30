@@ -65,7 +65,22 @@
     <button class="btn sm" id="bSpeed" title="Playback speed">1×</button>
   </div>
   <div id="tl" role="slider" tabindex="0" aria-label="Year" aria-valuemin="-3500" aria-valuemax="2026"><canvas id="tlc"></canvas><div id="ph"></div><div id="tltip" hidden></div></div>
-  <p class="honest">Borders are stylized approximations built from 871 hand-placed regions, not surveyed frontiers. Dates and populations follow general historical knowledge; many are debated. <button id="bSources">Sources & method</button> · <button id="bSpot">Spotted a mistake? Tell us.</button> · <button id="bWant">Tell us what you want</button> · <a id="bSupport" href="https://ko-fi.com/bowerdigital" target="_blank" rel="noopener noreferrer">Support the Globe</a></p>
+  <div class="honest">
+    <ul class="flinks">
+      <li><details class="disc" id="disc"><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Map disclaimer</summary><p class="dbody" id="discText">Borders are stylized approximations built from 871 hand-placed regions, not surveyed frontiers. Dates and populations follow general historical knowledge; many are debated.</p></details></li>
+      <li><button id="bSources">Sources &amp; method</button></li>
+      <li><button id="bSpot">Report a mistake</button></li>
+    </ul>
+    <ul class="flinks">
+      <li><button id="bWant">Request a feature</button></li>
+      <li><a id="bSupport" href="https://ko-fi.com/bowerdigital" target="_blank" rel="noopener noreferrer" title="Support the Globe on Ko-fi (opens in a new tab)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>Support the Globe<span class="vh"> on Ko-fi (opens in a new tab)</span></a></li>
+    </ul>
+    <nav class="socials" aria-label="Globe of Ages on social media">
+      <a href="https://www.youtube.com/@GlobeOfAges" target="_blank" rel="me noopener noreferrer" aria-label="YouTube (opens in a new tab)" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path class="fill" d="M10 9.2v5.6l4.8-2.8z"/></svg></a>
+      <a href="https://www.instagram.com/globeofages/" target="_blank" rel="me noopener noreferrer" aria-label="Instagram (opens in a new tab)" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.9"/><circle class="fill" cx="16.9" cy="7.1" r="1"/></svg></a>
+      <a href="https://www.tiktok.com/@globeofages" target="_blank" rel="me noopener noreferrer" aria-label="TikTok (opens in a new tab)" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 3.5v11.25a3.75 3.75 0 1 1-3.75-3.75M13.5 3.5c.4 2.7 2.3 4.6 5 4.9"/></svg></a>
+    </nav>
+  </div>
 </footer>
 
 <div id="modal" hidden><div class="mwrap" role="dialog" aria-modal="true"></div></div>
