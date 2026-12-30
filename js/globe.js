@@ -105,10 +105,12 @@ export class Globe {
   }
   get pr() { return this.pixelRatio.value; }
   async load(onProg = () => {}) {
-    let n = 0; const img = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => { onProg(++n / 4); res(i); }; i.onerror = () => rej(new Error("Could not load " + src)); i.src = src; });
+    let n = 0; const img = src => new Promise((res, rej) => { const i = new Image(); i.src = src; i.decode().then(() => { onProg(++n / 4); res(i); }, () => rej(new Error("Could not load " + src))); }); // decode() decodes off the main thread, so the first upload does not
     const [p, d, h, l] = await Promise.all(["assets/provinces.png", "assets/earth-day.jpg", "assets/earth-relief.jpg", "assets/earth-night.jpg"].map(img));
     const tex = (i, srgb, near) => { const t = new THREE.Texture(i); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; if (near) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; } else t.anisotropy = 8; t.needsUpdate = true; return t; };
     this.u.tProv.value = tex(p, false, true); this.u.tDay.value = tex(d, true); this.u.tRelief.value = tex(h, false); this.u.tNight.value = tex(l, false);
+    // upload one texture per task before the first frame, so boot is several short tasks instead of one long one
+    const tick = () => new Promise(r => setTimeout(r)); for (const t of [this.u.tProv.value, this.u.tDay.value, this.u.tRelief.value, this.u.tNight.value]) { this.renderer.initTexture(t); await tick(); }
     const c = document.createElement("canvas"); c.width = 2048; c.height = 1024; const x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(p, 0, 0, 2048, 1024); const q = x.getImageData(0, 0, 2048, 1024).data;
     this.pmap = new Uint16Array(2048 * 1024); for (let i = 0; i < this.pmap.length; i++) this.pmap[i] = q[i * 4 + 2] > 90 ? q[i * 4] + q[i * 4 + 1] * 256 : 0; c.width = 1;
   }
