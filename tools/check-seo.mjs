@@ -2,14 +2,14 @@
 // sitemap and robots consistent, every internal link and deep link resolves, share image is 1200x630.
 // Usage: node tools/check-seo.mjs
 import { readFileSync, existsSync, statSync } from "fs"; import { join } from "path";
-import { build, SITE, OG_IMAGE, HONEST, empireUrl } from "./build-seo.mjs";
+import { build, SITE, BRAND, OG_IMAGE, HONEST, empireUrl } from "./build-seo.mjs";
 const root = join(import.meta.dirname, ".."); let errs = 0; const E = (f, m) => { errs++; console.log(`ERROR ${f}: ${m}`); };
 const fileFor = u => { const p = decodeURIComponent(u.split(/[?#]/)[0]); const f = join(root, p.endsWith("/") ? p + "index.html" : p); return existsSync(f) && statSync(f).isFile() ? f : null; };
 const unesc = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const metas = (h, attr, key) => [...h.matchAll(new RegExp(`<meta ${attr}="${key}" content="([^"]*)"`, "g"))].map(m => unesc(m[1]));
 const VOID = new Set("area base br col embed hr img input link meta source track wbr".split(" "));
 
-const { files, urls, data } = await build();
+const { files, urls, data, land } = await build();
 for (const [f, s] of files) if (!existsSync(join(root, f)) || readFileSync(join(root, f), "utf8") !== s) E(f, "out of date: run node tools/build-seo.mjs");
 
 // robots and sitemap
@@ -43,12 +43,23 @@ for (const l of locs) {
     if (!fileFor(u)) { E(short, `broken link ${u}`); continue; }
     const frag = u.split("#")[1]; if (frag && !frag.includes("=") && !readFileSync(fileFor(u), "utf8").includes(`id="${frag}"`)) E(short, `missing anchor ${u}`);
   }
+  // structured data: every block parses; breadcrumbs are 1..n, on this site, resolve, and end at this page
+  const lds = []; for (const [, j] of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) { try { lds.push(JSON.parse(j)); } catch (e) { E(short, `JSON-LD does not parse: ${e.message}`); } }
+  for (const o of lds) if (o["@context"] !== "https://schema.org" || !o["@type"]) E(short, "JSON-LD without schema.org @context/@type");
+  const bc = lds.filter(o => o["@type"] === "BreadcrumbList");
+  if (path !== "/" && bc.length !== 1) E(short, `needs exactly one BreadcrumbList, has ${bc.length}`);
+  for (const b of bc) { const it = b.itemListElement || []; it.forEach((x, i) => { if (x["@type"] !== "ListItem" || x.position !== i + 1 || !x.name) E(short, `breadcrumb item ${i + 1} malformed`); if (!x.item?.startsWith(SITE + "/") || !fileFor(x.item.slice(SITE.length))) E(short, `breadcrumb item ${x.item} does not resolve`); }); if (it.at(-1)?.item !== l) E(short, "breadcrumb does not end at this page"); }
+  if (path === "/") { const ws = lds.find(o => o["@type"] === "WebSite"); if (!ws || ws.url !== SITE + "/" || ws.name !== BRAND) E(short, "needs WebSite JSON-LD with this site's url and name"); }
   if (path.startsWith("/empires/") && !h.includes(HONEST.replace(/'/g, "&#39;"))) E(short, "missing the approximate-borders disclaimer");
   // tag balance (cheap well-formedness check)
   if (path !== "/") { const st = []; for (const [, close, tag, self] of h.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").matchAll(/<(\/?)([a-zA-Z][\w-]*)[^>]*?(\/?)>/g)) { const t = tag.toLowerCase(); if (VOID.has(t) || self) continue; if (!close) st.push(t); else if (st.pop() !== t) { E(short, `unbalanced </${t}>`); break; } } if (st.length) E(short, `unclosed <${st.join("><")}>`); }
 }
 // empire facts on each page come straight from the data
 for (const o of data.empires) { const h = readFileSync(fileFor(empireUrl(o)), "utf8"), enc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); for (const k of ["name", "summary", "tagline", "rise", "fall", "legacy", "population"]) if (!h.includes(enc(o[k]))) E(empireUrl(o), `${k} not shown as in data`); }
+
+// "before and after on the globe" links are exactly the generator's map-derived neighbours, never the page itself
+for (const o of data.empires) { const h = readFileSync(fileFor(empireUrl(o)), "utf8"), sec = h.match(/<h2>Before and after on the globe<\/h2>([\s\S]*?)<\/section>/)?.[1] || "", got = [...sec.matchAll(/href="([^"]+)"/g)].map(m => m[1]), r = land.get(o.id), want = [...r.before, ...r.after].map(empireUrl);
+  if (got.join() !== want.join()) E(empireUrl(o), `before/after links ${got.join(",")} differ from the data (${want.join(",")})`); if (got.includes(empireUrl(o))) E(empireUrl(o), "links to itself as before/after"); }
 
 // share image size from the JPEG header
 const jpg = readFileSync(join(root, OG_IMAGE.path)); let w = 0, hgt = 0; for (let i = 2; i < jpg.length;) { const m = jpg[i + 1], len = jpg.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) { hgt = jpg.readUInt16BE(i + 5); w = jpg.readUInt16BE(i + 7); break; } i += 2 + len; }
