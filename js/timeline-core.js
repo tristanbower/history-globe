@@ -35,11 +35,16 @@ export function buildOwnership(list) {
     at(y, out = new Uint16Array(P + 1)) { for (let p = 1; p <= P; p++) { const a = ys[p]; let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= y) lo = m + 1; else hi = m; } out[p] = lo ? os[p][lo - 1] : 0; } return out; }
   };
 }
-/** area (1000 km2) of every entity sampled along the timeline, plus peaks */
+/** area (1000 km2) of every entity sampled along the timeline, plus peaks.
+ * Same sums in the same province order as calling own.at() per sample, so results are bit-identical, but:
+ * sample years only increase, so each province's breakpoints are walked once; and peak checks at an entity's
+ * keyframe years only look at the provinces that entity ever holds. */
 export function areaSeries(list, own, meta, N = 480) {
-  const s = list.map(() => new Float32Array(N + 1)), peak = list.map(() => ({ a: 0, y: 0 })), buf = new Uint16Array(PROVINCES.length + 1);
-  for (let i = 0; i <= N; i++) { const y = intYear(tToYear(i / N)); own.at(y, buf); for (let p = 1; p < buf.length; p++) if (buf[p]) s[buf[p] - 1][i] += meta[p - 1][0]; }
+  const P = PROVINCES.length, { ys, os } = own, s = list.map(() => new Float32Array(N + 1)), peak = list.map(() => ({ a: 0, y: 0 })), ptr = new Int32Array(P + 1);
+  for (let i = 0; i <= N; i++) { const y = intYear(tToYear(i / N)); for (let p = 1; p <= P; p++) { const a = ys[p]; let k = ptr[p]; while (k < a.length && a[k] <= y) k++; ptr[p] = k; const e = k ? os[p][k - 1] : 0; if (e) s[e - 1][i] += meta[p - 1][0]; } }
+  const held = list.map(() => []); for (let p = 1; p <= P; p++) for (const e of new Set(os[p])) if (e) held[e - 1].push(p);
+  const ownerAt = (p, y) => { const a = ys[p]; let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= y) lo = m + 1; else hi = m; } return lo ? os[p][lo - 1] : 0; };
   list.forEach((o, k) => { const seen = new Set([o.start, ...(o.territory || []).map(t => t.y)]); for (let i = 0; i <= N; i++) if (s[k][i] > peak[k].a) peak[k] = { a: s[k][i], y: intYear(tToYear(i / N)) };
-    for (const y of seen) { own.at(y, buf); let a = 0; for (let p = 1; p < buf.length; p++) if (buf[p] === k + 1) a += meta[p - 1][0]; if (a > peak[k].a) peak[k] = { a, y }; } });
+    for (const y of seen) { let a = 0; for (const p of held[k]) if (ownerAt(p, y) === k + 1) a += meta[p - 1][0]; if (a > peak[k].a) peak[k] = { a, y }; } });
   return { s, peak, N };
 }
