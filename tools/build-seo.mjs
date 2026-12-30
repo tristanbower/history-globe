@@ -6,7 +6,8 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync
 import { join, dirname } from "path"; import { pathToFileURL } from "url";
 import { loadData, FILE_REGION } from "../data/index.js";
 import { PROVINCES } from "../data/provinces.js";
-import { fmtYear, span } from "../js/timeline-core.js";
+import { fmtYear, span, introLede, buildOwnership } from "../js/timeline-core.js";
+import META from "../data/provinces-meta.js";
 
 export const SITE = "https://www.globeofages.com", BRAND = "Globe of Ages", TAGLINE = "All of human history and civilization across the globe. Drag the timeline.";
 export const OG_IMAGE = { path: "/assets/og-image.jpg", w: 1200, h: 630, alt: "Globe of Ages: a 3D globe of human history with a timeline from 3500 BCE to today" };
@@ -24,7 +25,11 @@ const SMALL = /^(a|an|the|and|or|of|in|on|at|to|for|from|by|with|as|its|is|into|
 const N_REGIONS = PROVINCES.length;
 export const HONEST = `Borders on the globe are stylized approximations built from ${N_REGIONS} hand-placed regions, not surveyed frontiers. Dates, reigns and populations follow general historical knowledge and have not been checked one by one against named sources; many are debated.`;
 
-function page({ path, title, description, body, type = "website" }) {
+/** JSON-LD script tag; "<" is escaped so data can never close the script element */
+export const jsonLd = o => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...o }).replace(/</g, "\\u003c")}</script>`;
+const breadcrumbLd = items => jsonLd({ "@type": "BreadcrumbList", itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + path })) });
+
+function page({ path, title, description, body, type = "website", ld = [] }) {
   const url = SITE + path;
   return `<!doctype html>
 <html lang="en">
@@ -53,7 +58,7 @@ function page({ path, title, description, body, type = "website" }) {
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/pages.css">
 <script type="module" src="/js/analytics.js"></script>
-</head>
+${ld.join("\n")}${ld.length ? "\n" : ""}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site">
@@ -76,8 +81,21 @@ const honest = () => `<aside class="honest" aria-label="About this data"><p><str
 const crumbs = items => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${items.map(([t, h]) => `<li>${h ? `<a href="${h}">${esc(t)}</a>` : `<span aria-current="page">${esc(t)}</span>`}</li>`).join("")}</ol></nav>`;
 const list = (items, f) => items.length ? `<ul>${items.map(x => `<li>${f(x)}</li>`).join("")}</ul>` : "";
 
+/** Who the globe itself draws on most of an empire's land in the ten years before it begins and after it ends
+ * (the same ownership model the globe renders). Owners of at least 10% of that land, largest first, at most 4. */
+function onSameLand(list) {
+  const own = buildOwnership(list), cache = new Map(), at = y => { if (y === 0) y = -1; if (!cache.has(y)) cache.set(y, own.at(y)); return cache.get(y); };
+  const near = (e, from, dir) => { const A = at(from), tally = new Map(); let tot = 0;
+    for (let p = 1; p < A.length; p++) if (A[p] === e) { const a = META[p - 1][0]; tot += a; let w = 0; for (let j = 1; j <= 11 && !w; j++) { const y = from + dir * j; if (y < -3500 || y > 2026) break; const b = at(y)[p]; if (b && b !== e) w = b; } if (w) tally.set(w, (tally.get(w) || 0) + a); }
+    return [...tally].filter(([, a]) => a >= tot * .1).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 4).map(([x]) => list[x - 1]); };
+  return new Map(list.map((o, k) => [o.id, { before: near(k + 1, o.start, -1), after: o.end >= 2026 ? [] : near(k + 1, o.end - 1, 1) }]));
+}
+
 function empirePage(o, ctx) {
-  const { events, prev, next } = ctx, group = FILE_REGION[o.file] || o.file;
+  const { events, prev, next, land, byId } = ctx, group = FILE_REGION[o.file] || o.file;
+  const links = l => l.map(x => `<a href="${empireUrl(x)}">${esc(x.name)}</a>`).join(", ");
+  const landHtml = land.before.length || land.after.length ? `<p class="dim">Who the globe shows on at least a tenth of this land within ten years before it begins and after it ends. Borders are approximate.</p><dl class="arc">${land.before.length ? `<dt>Before</dt><dd>${links(land.before)}</dd>` : ""}${land.after.length ? `<dt>After</dt><dd>${links(land.after)}</dd>` : ""}</dl>` : "";
+  const withWho = e => { const w = (e.who || []).filter(i => i !== o.id && byId.has(i)).map(i => byId.get(i)); return w.length ? ` <span class="dim">With ${links(w)}.</span>` : ""; };
   const capitals = (o.capitals || []).map(c => `${esc(c.name)}${c.from != null || c.to != null ? ` <span class="dim">(${esc(rng(c.from, c.to))})</span>` : ""}`).join(", ");
   const facts = [["Type", cap1(o.kind)], ["Region", o.region], ["Years", span(o)], ["Capital" + ((o.capitals || []).length > 1 ? "s" : ""), capitals, true], ["Population", o.population], ["Languages", o.languages], ["Religion", o.religion], ["Peoples", (o.peoples || []).join(", ")]]
     .filter(f => f[1]).map(([k, v, raw]) => `<dt>${k}</dt><dd>${raw ? v : esc(v)}</dd>`).join("");
@@ -93,14 +111,15 @@ function empirePage(o, ctx) {
 <p class="summary">${esc(o.summary)}</p>
 <dl class="facts">${facts}</dl>
 ${sec("Rise, fall and legacy", `<dl class="arc"><dt>Rise</dt><dd>${esc(o.rise)}</dd><dt>Fall</dt><dd>${esc(o.fall)}</dd><dt>Legacy</dt><dd>${esc(o.legacy)}</dd></dl>`)}
+${sec("Before and after on the globe", landHtml)}
 ${sec("Timeline", o.timeline?.length ? `<ol class="tl">${[...o.timeline].sort((a, b) => a.y - b.y).map(t => `<li><span class="y">${esc(yr(t.y))}</span><span><b>${esc(t.t)}</b>${t.d ? ` ${esc(t.d)}` : ""}</span></li>`).join("")}</ol>` : "")}
 ${sec("Rulers", list(o.rulers || [], r => `<b>${esc(r.name)}</b>${r.from != null || r.to != null ? ` <span class="dim">${esc(rng(r.from, r.to))}</span>` : ""}${r.note ? `. ${esc(r.note)}` : ""}`))}
 ${sec("Notable figures", list(o.figures || [], f => `<b>${esc(f.name)}</b>${f.role ? `, ${esc(f.role)}` : ""}${f.note ? `. ${esc(f.note)}` : ""}`))}
-${sec("Events on the globe", list(events, e => `<span class="y">${esc(yr(e.y))}</span> <b>${esc(titleize(e.title))}</b>. ${esc(e.text)}`))}
+${sec("Events on the globe", list(events, e => `<span class="y">${esc(yr(e.y))}</span> <b>${esc(titleize(e.title))}</b>. ${esc(e.text)}${withWho(e)}`))}
 ${honest()}
 <nav class="pager" aria-label="More empires from ${esc(group)}">${prev ? `<a rel="prev" href="${empireUrl(prev)}">← ${esc(prev.name)}</a>` : "<span></span>"}<a href="/empires/#${o.file}">All of ${esc(group)}</a>${next ? `<a rel="next" href="${empireUrl(next)}">${esc(next.name)} →</a>` : "<span></span>"}</nav>
 </article>`;
-  return page({ path: empireUrl(o), type: "article", title: `${o.name} (${span(o)}) · ${BRAND}`, description: clip(`${o.name}, ${span(o)}. ${o.summary}`), body });
+  return page({ path: empireUrl(o), type: "article", title: `${o.name} (${span(o)}) · ${BRAND}`, description: clip(`${o.name}, ${span(o)}. ${o.summary}`), body, ld: [breadcrumbLd([[BRAND, "/"], ["Empires", "/empires/"], [o.name, empireUrl(o)]])] });
 }
 
 function indexPage(groups, total) {
@@ -110,7 +129,7 @@ function indexPage(groups, total) {
 <nav class="toc" aria-label="Regions"><ul>${groups.map(([f, g]) => `<li><a href="#${f}">${esc(FILE_REGION[f] || f)}</a> <span class="dim">${g.length}</span></li>`).join("")}</ul></nav>
 ${groups.map(([f, g]) => `<section id="${f}"><h2>${esc(FILE_REGION[f] || f)}</h2><ul class="az">${g.map(o => `<li><a href="${empireUrl(o)}">${esc(o.name)}</a> <span class="dim">${esc(span(o))}</span></li>`).join("")}</ul></section>`).join("\n")}
 ${honest()}`;
-  return page({ path: "/empires/", title: `Empires and states, 3500 BCE to today · ${BRAND}`, description: clip(`Browse ${total} empires, kingdoms and states from 3500 BCE to today, with rulers, capitals, timelines and maps on an interactive 3D globe of history.`), body });
+  return page({ path: "/empires/", title: `Empires and states, 3500 BCE to today · ${BRAND}`, description: clip(`Browse ${total} empires, kingdoms and states from 3500 BCE to today, with rulers, capitals, timelines and maps on an interactive 3D globe of history.`), body, ld: [breadcrumbLd([[BRAND, "/"], ["Empires", "/empires/"]])] });
 }
 
 function aboutPage(d) {
@@ -125,7 +144,7 @@ function aboutPage(d) {
 <p>Spotted a mistake? Press <b>Report</b> on <a href="/">the globe</a>. You do not need an account. The data is open on <a href="${REPO}">GitHub</a>, and anyone can propose an edit; see <a href="${REPO}/blob/main/CONTRIBUTING.md">how to help edit</a>.</p>
 <h2>Support</h2>
 <p>${BRAND} is free and has no ads. If you would like to help keep it going, you can <a href="https://ko-fi.com/bowerdigital" rel="noopener">support it on Ko-fi</a>.</p>`;
-  return page({ path: "/about/", title: `About · ${BRAND}`, description: clip(`About ${BRAND}: ${TAGLINE} How the interactive globe of history works, how accurate it is and how to help fix it.`), body });
+  return page({ path: "/about/", title: `About · ${BRAND}`, description: clip(`About ${BRAND}: ${TAGLINE} How the interactive globe of history works, how accurate it is and how to help fix it.`), body, ld: [breadcrumbLd([[BRAND, "/"], ["About", "/about/"]])] });
 }
 
 function privacyPage() {
@@ -150,7 +169,7 @@ function privacyPage() {
 <h2>Questions</h2>
 <p>See <a href="/contact/">Contact</a>.</p>
 <p class="dim">Last updated 29 December 2026.</p>`;
-  return page({ path: "/privacy/", title: `Privacy · ${BRAND}`, description: `How ${BRAND} handles visits, analytics, reader reports and feature requests, including what may appear on GitHub.`, body });
+  return page({ path: "/privacy/", title: `Privacy · ${BRAND}`, description: `How ${BRAND} handles visits, analytics, reader reports and feature requests, including what may appear on GitHub.`, body, ld: [breadcrumbLd([[BRAND, "/"], ["Privacy", "/privacy/"]])] });
 }
 
 function contactPage() {
@@ -162,24 +181,29 @@ function contactPage() {
 <li><b>Want something added?</b> Press <b>Tell us what you want</b> at the bottom of the globe.</li>
 <li><b>On GitHub?</b> Open an issue on the <a href="${REPO}/issues">project page</a>.</li>
 </ul>`;
-  return page({ path: "/contact/", title: `Contact · ${BRAND}`, description: `How to contact ${BRAND}: report a mistake, request a feature or open an issue on GitHub.`, body });
+  return page({ path: "/contact/", title: `Contact · ${BRAND}`, description: `How to contact ${BRAND}: report a mistake, request a feature or open an issue on GitHub.`, body, ld: [breadcrumbLd([[BRAND, "/"], ["Contact", "/contact/"]])] });
 }
 
 export async function build() {
   const d = await loadData(), files = new Map();
   const groups = Object.keys(FILE_REGION).map(f => [f, d.empires.filter(o => o.file === f).sort((a, b) => a.start - b.start || a.name.localeCompare(b.name))]).filter(([, g]) => g.length);
+  const land = onSameLand(d.empires), byId = new Map(d.empires.map(o => [o.id, o]));
   for (const [, g] of groups) g.forEach((o, i) => {
     const events = d.events.filter(e => e.who?.includes(o.id)).sort((a, b) => a.y - b.y || b.imp - a.imp);
-    files.set(`empires/${slug(o.id)}/index.html`, empirePage(o, { events, prev: g[i - 1], next: g[i + 1] }));
+    files.set(`empires/${slug(o.id)}/index.html`, empirePage(o, { events, prev: g[i - 1], next: g[i + 1], land: land.get(o.id), byId }));
   });
   files.set("empires/index.html", indexPage(groups, d.empires.length));
   files.set("about/index.html", aboutPage(d));
   files.set("privacy/index.html", privacyPage());
   files.set("contact/index.html", contactPage());
   const urls = ["/", "/empires/", ...groups.flatMap(([, g]) => g.map(empireUrl)), "/about/", "/privacy/", "/contact/"];
+  // the globe page itself is hand-written; only its splash lede is kept in step with the data (see introLede)
+  const home = readFileSync(join(root, "index.html"), "utf8"), LEDE = /(<p class="lede" id="ilede">)[^<]*(<\/p>)/;
+  if (!LEDE.test(home)) throw Error("index.html: splash lede #ilede not found");
+  files.set("index.html", home.replace(LEDE, (_, a, b) => a + esc(introLede(d)) + b));
   files.set("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
   files.set("robots.txt", `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
-  return { files, urls, data: d };
+  return { files, urls, data: d, land };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
