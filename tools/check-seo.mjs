@@ -1,4 +1,4 @@
-// Checks the crawlable side of the site: generated pages up to date, canonical/OG/Twitter meta on every page,
+// Checks the crawlable side of the site: generated pages up to date, canonical/OG/Twitter meta and the analytics tag on every page,
 // sitemap and robots consistent, every internal link and deep link resolves, share image is 1200x630.
 // Usage: node tools/check-seo.mjs
 import { readFileSync, existsSync, statSync } from "fs"; import { join } from "path";
@@ -33,6 +33,8 @@ for (const l of locs) {
   if (metas(h, "name", "twitter:card")[0] !== "summary_large_image") E(short, "twitter:card should be summary_large_image");
   for (const img of [...metas(h, "property", "og:image"), ...metas(h, "name", "twitter:image")]) if (!img.startsWith(SITE + "/") || !fileFor(img.slice(SITE.length))) E(short, `share image ${img} not found`);
   if ((h.match(/<h1[\s>]/g) || []).length !== 1) E(short, "needs exactly one h1");
+  if ((h.match(/<script type="module" src="\/js\/analytics\.js"><\/script>/g) || []).length !== 1) E(short, "needs exactly one /js/analytics.js tag");
+  if (/googletagmanager\.com|gtag\(/.test(h)) E(short, "inline Google tag: load it through /js/analytics.js only");
   if (/\b(undefined|NaN)\b|\[object Object\]|>null</.test(h.replace(/<script[\s\S]*?<\/script>/g, ""))) E(short, "undefined/null/NaN leaked into the page");
   // internal links
   for (const [, href] of h.matchAll(/href="([^"]+)"/g)) {

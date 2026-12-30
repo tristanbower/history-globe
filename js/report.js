@@ -36,8 +36,10 @@ export function openReport(ui, app, about = {}, yearText = "") {
     } catch { /* offline or timed out: keep the default message */ }
     btn.disabled = false; btn.textContent = "Send report";
     const body = `What is wrong\n${v.wrong}\n\nAbout: ${v.subject}\nYear: ${v.year}\n\nSuggested fix\n${v.fix}`;
-    st.innerHTML = `<b>That did not send.</b> <span></span> Your text is still here. If it keeps failing, <a target="_blank" rel="noopener">post it on GitHub</a> (needs a free account).`;
-    st.querySelector("span").textContent = why; st.querySelector("a").href = `${REPO}/issues/new?title=${encodeURIComponent(`Mistake: ${v.subject || v.wrong.slice(0, 60)}`)}&body=${encodeURIComponent(body.slice(0, 5000))}`;
+    // A button, not a link: analytics records outbound link URLs, and this one carries the reader's text.
+    st.innerHTML = `<b>That did not send.</b> <span></span> Your text is still here. If it keeps failing, <button type="button" class="linkish">post it on GitHub</button> (needs a free account).`;
+    const gh = `${REPO}/issues/new?title=${encodeURIComponent(`Mistake: ${v.subject || v.wrong.slice(0, 60)}`)}&body=${encodeURIComponent(body.slice(0, 5000))}`;
+    st.querySelector("span").textContent = why; st.querySelector("button").onclick = () => window.open(gh, "_blank", "noopener");
   };
 }
 
