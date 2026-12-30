@@ -86,3 +86,9 @@ body.clean #top,body.clean #left,body.clean #panel,body.clean #mini,body.clean .
 @media(max-height:760px) and (min-width:861px){#chron{display:none}#year{font-size:60px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 #intro .sitelinks{display:block;width:auto;margin:14px 0 0;color:var(--dim);font-size:15px}#intro .sitelinks a{color:var(--dim);text-underline-offset:3px;text-decoration-color:var(--bz2)}#intro .sitelinks a:hover{color:var(--gold)}
+
+#bMap{display:flex;align-items:center;gap:6px;height:40px}
+#bMap svg{width:18px}
+@media(max-width:1150px){#top .search{min-width:0}#top .brand span{display:none}}
+@media(max-width:980px){#bReport span{display:none}}
+@media(max-width:420px){#bMap svg{display:none}}

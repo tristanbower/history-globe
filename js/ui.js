@@ -1,3 +1,4 @@
+import { viewLink } from "../map/core.js";
 import { yearToT, tToYear, intYear, fmtYear, span, alive, MIN_Y, MAX_Y } from "./timeline-core.js"; import { TYPE } from "./markers.js"; import { titleCase, PROVINCES } from "../data/provinces.js"; import meta from "../data/provinces-meta.js"; import { FILE_REGION } from "../data/index.js"; import { Recorder } from "./recorder.js"; import { toLL } from "./geo.js"; import { openReport, openWant } from "./report.js"; import { resumeAfterScrub } from "./view-core.js";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -10,6 +11,7 @@ export function shield(o) { let h = 0; for (const c of o.id) h = (h * 31 + c.cha
 export class UI {
   constructor(app) {
     this.app = app; this.rows = new Map(); this.capUntil = 0; this.nIdx = -1; const A = app;
+    $("#bMap").onclick = () => location.assign(viewLink(true, A.year, A.mode, A.sel?.id));
     $("#bPlay").onclick = () => { A.audio?.ui(A.playing ? "pause" : "play"); if (A.tour) return this.endTour(); A.play(!A.playing); }; $("#bPrev").onclick = () => A.jumpEvent(-1); $("#bNext").onclick = () => A.jumpEvent(1);
     $("#bSpeed").onclick = () => { const S = [.5, 1, 2, 4]; A.speed = S[(S.indexOf(A.speed) + 1) % 4]; $("#bSpeed").textContent = (A.speed === .5 ? "½" : A.speed) + "×"; };
     $("#mEmp").onclick = () => A.setMode("emp"); $("#mPeo").onclick = () => A.setMode("peo"); $("#bTours").onclick = () => this.openTours(); $("#bCodex").onclick = () => this.openCodex(); $("#home").onclick = () => this.openHelp(); $("#bReport").onclick = $("#bSpot").onclick = () => this.report(); $("#bSources").onclick = () => this.openSources(); $("#bWant").onclick = () => openWant(this, A);

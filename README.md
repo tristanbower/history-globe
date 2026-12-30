@@ -94,3 +94,17 @@ node tools/gate-analytics.mjs       # real gtag.js against a local copy; every h
 Page fields (cleaned `page_location` and `page_referrer`, Google signals and ad personalization off) go in `gtag("set", …)` *before* `gtag("js")`, and there is no `gtag("config")`. This stream's Google tag fires itself when the container starts and drops any on-page config as a duplicate, so config parameters would silently not apply. The gate checks the fields on the real hits.
 
 The gate's WARN line is a Google Analytics admin setting, not code: turn off "Page changes based on browser history events" (Enhanced measurement) so the globe's address updates don't add page_views.
+
+## Flat world map
+
+Open `/map/` to see the full world at 1279 CE, or choose Map on the globe
+to keep its year, Empires or Peoples layer, and selected territory. The Globe
+link takes those same fields back. Map-only filters, playback and zoom are local
+to each view. Example link: `/map/#y=-44&m=peo`.
+
+The 2D canvas uses the same province raster and ownership timeline as the globe.
+It needs no WebGL. The event diamonds cover a window of ±0.6% of the non-linear
+timeline. The bars show event counts in that window's wider timeline context.
+Regions follow the geographic headings in data/provinces.js. Events offshore
+use the nearest province seed. Open the list to inspect small territories and
+events that overlap, or search across all years. Map borders are approximate.

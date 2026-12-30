@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>World map · Globe of Ages</title>
+<meta name="description" content="Explore empires, peoples and events on one interactive world map from 3500 BCE to 2026.">
+<meta name="theme-color" content="#10181e">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Cinzel:wght@500;700&display=swap">
+<link rel="stylesheet" href="/map/map.css">
+<link rel="canonical" href="https://www.globeofages.com/map/">
+<script type="module" src="/js/analytics.js"></script>
+<script type="module" src="/map/map.js"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><defs>
+<symbol id="sphere" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20M4 6.5q8 2 16 0M4 17.5q8-2 16 0"/></symbol>
+<symbol id="fold" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7z"/></symbol>
+</defs></svg>
+<header>
+  <a class="brand" href="/"><svg><use href="#sphere"/></svg>Globe<i>of</i>Ages</a>
+  <nav class="group" aria-label="View">
+    <span aria-current="page"><svg><use href="#fold"/></svg>Map</span>
+    <a id="globe" href="/?nointro"><svg><use href="#sphere"/></svg>Globe</a>
+  </nav>
+  <div class="search">
+    <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input id="query" aria-label="Search all years" type="search" placeholder="Empire, people, event or year…" autocomplete="off">
+    <kbd>/</kbd>
+    <div class="panel" id="results" hidden></div>
+  </div>
+</header>
+<main>
+  <div class="bar">
+    <div class="group" role="group" aria-label="Territories">
+      <button id="emp" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 18h18M5 15 3 5l5 4 4-6 4 6 5-4-2 10z"/></svg>Empires</button>
+      <button id="peo" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20q0-6 7-6t7 6m0-16q6 4 0 8m2 2q4 1 4 6"/></svg>Peoples</button>
+    </div>
+    <select id="region" aria-label="Filter by region"><option value="">All regions</option></select>
+    <button id="layers" aria-label="Layers" aria-expanded="false" aria-controls="options"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>Layers</span></button>
+    <section id="options" class="panel" hidden>
+      <h2>Map layers</h2>
+      <label><input id="names" type="checkbox" checked> Names</label>
+      <label><input id="events" type="checkbox" checked> Events near this year</label>
+      <select id="type" aria-label="Event type"><option value="">All event types</option></select>
+      <label><input id="capitals" type="checkbox"> Capitals</label>
+      <label><input id="borders" type="checkbox"> Region boundaries</label>
+      <label><input id="grid" type="checkbox" checked> Latitude &amp; longitude</label>
+      <p>Territories use 871 approximate regions. Pale land has no matching territory. Event dates span the highlighted timeline window.</p>
+    </section>
+  </div>
+  <div id="stage">
+    <canvas id="world" tabindex="0" aria-label="Historical world map. Drag to pan when zoomed. Use plus and minus to zoom, arrows to pan, or open the list to explore."></canvas>
+    <div id="tip" hidden></div>
+    <div id="status" role="status">Drawing the world…</div>
+    <div class="zoom group">
+      <button id="plus" aria-label="Zoom in">+</button>
+      <button id="minus" aria-label="Zoom out">−</button>
+      <button id="fit" aria-label="Fit world"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+    </div>
+  </div>
+  <section id="summary">
+    <button id="browse" aria-controls="index" aria-expanded="false"></button>
+    <div id="highlights"></div>
+    <small>Approximate borders</small>
+  </section>
+  <section id="index" class="panel" hidden></section>
+  <aside id="detail" class="panel" hidden aria-label="Details"></aside>
+</main>
+<footer>
+  <div class="date"><button id="date" title="Enter a year" aria-label="Enter a year"></button><div id="era"></div></div>
+  <div class="playback">
+    <button id="back" aria-label="Previous event"><svg><use href="#prev"/></svg></button>
+    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg></button>
+    <button id="next" aria-label="Next event"><svg><use href="#prev"/></svg></button>
+    <button id="speed" aria-label="Playback speed">1×</button>
+  </div>
+  <div id="rail">
+    <canvas id="ticks" aria-hidden="true"></canvas>
+    <input id="timeline" type="range" aria-label="Timeline" min="0" max="100000" step="1">
+  </div>
+</footer>
+</body>
+</html>
