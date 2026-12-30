@@ -8,6 +8,8 @@ export const yearToT = y => lerpK(y, 0, 1), tToYear = t => lerpK(t, 1, 0);
 export const intYear = y => { const r = Math.floor(y); return r === 0 ? 1 : r; };
 export const fmtYear = y => y < 0 ? `${-y} BCE` : y < 1000 ? `AD ${y}` : `${y}`;
 export const span = o => `${fmtYear(o.start)} – ${o.end >= 2026 ? "present" : fmtYear(o.end)}`;
+/** the splash lede once data is loaded; tools/build-seo.mjs writes the same text into index.html so the page does not change it after load */
+export const introLede = d => `All of human history and civilization across the globe. ${d.empires.length} empires and states. ${d.peoples.length} peoples. ${d.events.length} events. Fifty-five centuries of everyone wanting that hill.`;
 export const alive = (o, y) => y >= o.start && (y < o.end || o.end >= 2026);
 
 /** list: entities with start,end,territory. Owner values are 1-based indexes into list (0 = nobody). */

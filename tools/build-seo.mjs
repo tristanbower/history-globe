@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync
 import { join, dirname } from "path"; import { pathToFileURL } from "url";
 import { loadData, FILE_REGION } from "../data/index.js";
 import { PROVINCES } from "../data/provinces.js";
-import { fmtYear, span } from "../js/timeline-core.js";
+import { fmtYear, span, introLede } from "../js/timeline-core.js";
 
 export const SITE = "https://www.globeofages.com", BRAND = "Globe of Ages", TAGLINE = "All of human history and civilization across the globe. Drag the timeline.";
 export const OG_IMAGE = { path: "/assets/og-image.jpg", w: 1200, h: 630, alt: "Globe of Ages: a 3D globe of human history with a timeline from 3500 BCE to today" };
@@ -177,6 +177,10 @@ export async function build() {
   files.set("privacy/index.html", privacyPage());
   files.set("contact/index.html", contactPage());
   const urls = ["/", "/empires/", ...groups.flatMap(([, g]) => g.map(empireUrl)), "/about/", "/privacy/", "/contact/"];
+  // the globe page itself is hand-written; only its splash lede is kept in step with the data (see introLede)
+  const home = readFileSync(join(root, "index.html"), "utf8"), LEDE = /(<p class="lede" id="ilede">)[^<]*(<\/p>)/;
+  if (!LEDE.test(home)) throw Error("index.html: splash lede #ilede not found");
+  files.set("index.html", home.replace(LEDE, (_, a, b) => a + esc(introLede(d)) + b));
   files.set("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
   files.set("robots.txt", `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
   return { files, urls, data: d };
