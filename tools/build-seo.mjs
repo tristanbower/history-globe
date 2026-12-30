@@ -52,6 +52,7 @@ function page({ path, title, description, body, type = "website" }) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/pages.css">
+<script type="module" src="/js/analytics.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -130,9 +131,15 @@ function aboutPage(d) {
 function privacyPage() {
   const body = `${crumbs([[BRAND, "/"], ["Privacy"]])}
 <h1>Privacy</h1>
-<p class="lede">You can explore without an account. Reports and feature requests may become public.</p>
+<p class="lede">You can explore without an account. We use Google Analytics to count visits, and reports and feature requests may become public.</p>
 <h2>Using the globe</h2>
-<p>The globe runs in your browser. We do not set cookies, use analytics or track you across sites. Like any website, our host (Vercel) receives standard request information such as your IP address and browser type in order to serve the pages. The fonts load from Google Fonts and the 3D library loads from jsDelivr, so those services also see that request.</p>
+<p>The globe runs in your browser and you do not need an account. Like any website, our host (Vercel) receives standard request information such as your IP address and browser type in order to serve the pages. The fonts load from Google Fonts and the 3D library loads from jsDelivr, so those services also see that request.</p>
+<h2>Analytics</h2>
+<p>We use Google Analytics to count visits and see which parts of the site people use. Google receives the address of the page you are on, the site that sent you, your browser, language, device and screen size, your approximate location (country or city, worked out from your IP address) and how you use the page, such as scrolling, clicking links to other sites and starting or sending a form. It does not receive the globe view after the # in the address, your name, or anything you type into reports, requests or search. Before Google Analytics starts, we remove from the address any parameters the site does not use, so personal details added to a link are not sent.</p>
+<p>Where analytics is allowed, Google Analytics sets two first-party cookies, <code>_ga</code> and <code>_ga_L26JK1Y8P8</code>, which last up to two years and let it tell a returning browser from a new one. In the EEA, the UK and Switzerland these cookies are off unless you allow them below; Google may still receive the visit without a cookie or an identifier for us to count it. Google signals and ad personalization are turned off, and we do not use analytics data for advertising. Google processes this data as described in <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its services</a>.</p>
+<p>Analytics does not load at all if your browser sends Global Privacy Control, or if you turn it off here.</p>
+<div id="analytics-choice" class="choice" hidden><p data-status role="status"></p><p><button type="button" data-choice="on">Allow analytics</button> <button type="button" data-choice="off">Turn analytics off</button></p></div>
+<noscript><p>With JavaScript off, analytics does not run.</p></noscript>
 <h2>Advertising</h2>
 <p>Our pages include a Google AdSense publisher ID for site verification. We currently show no ads and load no advertising scripts.</p>
 <h2>Reports and requests</h2>
@@ -143,7 +150,7 @@ function privacyPage() {
 <h2>Questions</h2>
 <p>See <a href="/contact/">Contact</a>.</p>
 <p class="dim">Last updated 29 December 2026.</p>`;
-  return page({ path: "/privacy/", title: `Privacy · ${BRAND}`, description: `How ${BRAND} handles visits, reader reports and feature requests, including what may appear on GitHub.`, body });
+  return page({ path: "/privacy/", title: `Privacy · ${BRAND}`, description: `How ${BRAND} handles visits, analytics, reader reports and feature requests, including what may appear on GitHub.`, body });
 }
 
 function contactPage() {

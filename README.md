@@ -81,3 +81,16 @@ node tools/check-seo.mjs     # canonical/OpenGraph meta, sitemap, links, share i
 ```
 
 `assets/og-image.jpg` is the share card: the splash at 1200x630 with the buttons hidden, shot with `tools/shoot.mjs`.
+
+## Analytics
+
+Google Analytics 4 (`G-L26JK1Y8P8`) loads through `js/analytics.js` on every page; the rules are in `js/analytics-core.js`. It only runs on `www.globeofages.com` and `globeofages.com` (never localhost or Vercel previews), never when the browser sends Global Privacy Control, and never after a reader turns it off on `/privacy/`. Ads signals are denied everywhere; analytics cookies wait for consent in the EEA, UK and Switzerland. Before the tag loads, query parameters the site does not use are removed from the address so they cannot reach a hit.
+
+```sh
+node --test tests/                  # unit tests, including the analytics rules
+node tools/gate-analytics.mjs       # real gtag.js against a local copy; every hit is recorded and blocked, never sent
+```
+
+Page fields (cleaned `page_location` and `page_referrer`, Google signals and ad personalization off) go in `gtag("set", …)` *before* `gtag("js")`, and there is no `gtag("config")`. This stream's Google tag fires itself when the container starts and drops any on-page config as a duplicate, so config parameters would silently not apply. The gate checks the fields on the real hits.
+
+The gate's WARN line is a Google Analytics admin setting, not code: turn off "Page changes based on browser history events" (Enhanced measurement) so the globe's address updates don't add page_views.
